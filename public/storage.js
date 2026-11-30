@@ -1,10 +1,23 @@
 const STORAGE_KEY = 'club-time-clubs-v1';
 const PROFILE_KEY = 'club-time-search-profile-v1';
 const SETTINGS_KEY = 'club-time-settings-v1';
+const LESSONS_KEY = 'club-time-lessons-v1';
 
 const starterClubs = [
   { id: 'sample-art', name: 'Creative Makers', summary: 'A welcoming place to try art, crafts, and small creative projects.', conclusion: 'I am a welcoming place to try art, crafts, and small creative projects.', whoItsFor: 'Students who like making things or want to try something new.', activities: ['Mini art projects', 'Creative challenges', 'Show-and-tell'], timeOfDay: 'Not provided yet', days: 'Not provided yet', duration: 'Not provided yet', classroom: 'Not provided yet', meetingInfo: 'Meeting details should be confirmed with the school.', tags: ['art', 'creative', 'beginner'], unverified: false, approvalStatus: 'approved', sample: true },
   { id: 'sample-coding', name: 'Build with Code', summary: 'Practice problem-solving by making small games and helpful web projects.', conclusion: 'I help students practice problem-solving by making small games and helpful web projects.', whoItsFor: 'Students curious about coding, design, or technology.', activities: ['Beginner coding', 'Project planning', 'Peer help'], timeOfDay: 'Not provided yet', days: 'Not provided yet', duration: 'Not provided yet', classroom: 'Not provided yet', meetingInfo: 'Meeting details should be confirmed with the school.', tags: ['coding', 'technology', 'projects'], unverified: false, approvalStatus: 'approved', sample: true }
+];
+
+const starterLessons = [
+  { id: 'lesson-web-basics', title: 'Build your first webpage', subject: 'Coding', description: 'Learn the three building blocks of a webpage and make a tiny profile card.', tone: 'fun', blocks: [
+    { type: 'text', title: 'Start here', body: 'A webpage is made from structure (HTML), style (CSS), and behavior (JavaScript). In this lesson, you will make a tiny profile card.' },
+    { type: 'code', title: 'Try it: a profile card', language: 'html', code: '<h2>Hello, Club Time!</h2>\n<p>I am learning by building.</p>' },
+    { type: 'quiz', title: 'Quick check', question: 'Which language gives a webpage its structure?', options: ['HTML', 'CSS', 'JavaScript'], answer: 0 }
+  ], sample: true, createdBy: 'Club Time Officials' },
+  { id: 'lesson-study-plan', title: 'Make a study plan that sticks', subject: 'Learning skills', description: 'Turn a big goal into small, doable steps and choose a time to practice.', tone: 'serious', blocks: [
+    { type: 'text', title: 'Small steps work', body: 'Pick one clear goal, break it into 15–30 minute actions, and give each action a place on your calendar.' },
+    { type: 'checklist', title: 'Plan it', items: ['Write one clear goal', 'Choose the next tiny action', 'Pick a practice time', 'Reflect on what worked'] }
+  ], sample: true, createdBy: 'Club Time Officials' }
 ];
 
 function loadClubs() {
@@ -86,3 +99,19 @@ function deleteClub(id) {
 }
 
 function resetClubs() { saveClubs(starterClubs); return starterClubs; }
+
+function loadLessons() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LESSONS_KEY));
+    return Array.isArray(saved) && saved.length ? saved : starterLessons;
+  } catch { return starterLessons; }
+}
+
+function saveLessons(lessons) { localStorage.setItem(LESSONS_KEY, JSON.stringify(lessons.slice(0, 40))); }
+
+function addLesson(lesson) {
+  const savedLesson = { ...lesson, id: `lesson-${Date.now()}`, createdAt: new Date().toISOString(), createdBy: lesson.createdBy || 'You' };
+  const lessons = loadLessons();
+  saveLessons([savedLesson, ...lessons]);
+  return savedLesson;
+}

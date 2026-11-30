@@ -8,6 +8,7 @@
     { "src": "/api/organize", "dest": "/api/organize.js" },
     { "src": "/api/search", "dest": "/api/search.js" },
     { "src": "/api/recommend", "dest": "/api/recommend.js" },
+    { "src": "/api/lesson-ai", "dest": "/api/lesson-ai.js" },
     { "src": "/", "dest": "/public" },
     { "src": "/(.*)", "dest": "/public/$1" }
   ]

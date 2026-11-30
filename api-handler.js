@@ -1,4 +1,4 @@
-const { organizeClub, findSimilarClubs, recommendClubs } = require('./ai');
+const { organizeClub, findSimilarClubs, recommendClubs, lessonAssistant } = require('./ai');
 
 function send(response, status, body) {
   response.statusCode = status;
@@ -69,6 +69,12 @@ async function handleApiRequest(request, response, route) {
       const safeIds = Array.isArray(searchedClubIds) ? searchedClubIds.filter(id => typeof id === 'string').slice(0, 20) : [];
       const safeClubs = clubs.slice(0, 50).filter(club => club && typeof club.id === 'string').map(club => ({ id: club.id, name: String(club.name || '').slice(0, 120), summary: String(club.summary || '').slice(0, 500), whoItsFor: String(club.whoItsFor || '').slice(0, 300), tags: Array.isArray(club.tags) ? club.tags.slice(0, 12) : [], school: String(club.school || '').slice(0, 120), address: String(club.address || '').slice(0, 160) }));
       return send(response, 200, await recommendClubs({ interests: safeInterests, searchedClubIds: safeIds }, safeClubs));
+    }
+
+    if (route === 'lesson-ai') {
+      const { request, tone, lesson } = body;
+      if (typeof request !== 'string' || request.trim().length < 2) return send(response, 400, { error: 'Tell the AI coach what you want to build.' });
+      return send(response, 200, await lessonAssistant(request.trim(), tone, lesson));
     }
 
     return send(response, 404, { error: 'Not found' });

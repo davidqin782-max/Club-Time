@@ -13,7 +13,7 @@ function send(response, status, body, type = 'application/json') {
 }
 
 const server = http.createServer(async (request, response) => {
-  if (request.method === 'POST' && ['/api/organize', '/api/search', '/api/recommend'].includes(request.url)) {
+  if (request.method === 'POST' && ['/api/organize', '/api/search', '/api/recommend', '/api/lesson-ai'].includes(request.url)) {
     return handleApiRequest(request, response, request.url.slice(5));
   }
 

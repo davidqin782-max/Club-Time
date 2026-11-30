@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="#find" data-page-link="find"><img class="brand-logo" src="club-time-brand.png" alt="" /> <span>Club Time</span></a><nav class="top-nav" aria-label="Main navigation"><a href="#find" data-page-link="find" data-i18n="find">Find Clubs</a><a href="#recommendations" data-page-link="recommendations" data-i18n="recommended">Recommended</a><a href="#publish" data-page-link="publish" data-i18n="publish">Publish a Club</a><a href="#settings" data-page-link="settings" data-i18n="settings">Settings</a><a href="#safety" data-page-link="safety" data-i18n="safety">Safety & About</a></nav></header>
+  <header class="topbar"><a class="brand" href="#find" data-page-link="find"><img class="brand-logo" src="club-time-brand.png" alt="" /> <span>Club Time</span></a><nav class="top-nav" aria-label="Main navigation"><a href="#find" data-page-link="find" data-i18n="find">Find Clubs</a><a href="#recommendations" data-page-link="recommendations" data-i18n="recommended">Recommended</a><a href="#lessons" data-page-link="lessons">Lessons</a><a href="#studio" data-page-link="studio">Lessons Studio</a><a href="#publish" data-page-link="publish" data-i18n="publish">Publish a Club</a><a href="#settings" data-page-link="settings" data-i18n="settings">Settings</a><a href="#safety" data-page-link="safety" data-i18n="safety">Safety & About</a></nav></header>
   <main id="top">
     <div id="page-find" class="page-section" data-page-section="find">
     <section class="hero">
@@ -52,6 +52,28 @@
         <div class="form-footer"><span class="privacy-note">Use the school address, never a home address. Your key stays on this computer.</span><button id="publish-button" type="submit">Make club card <span>→</span></button></div>
       </form>
       <div id="status" class="status" aria-live="polite"></div>
+    </section>
+
+    <section class="lessons panel page-section" id="lessons" data-page-section="lessons">
+      <div class="section-heading"><div><div class="eyebrow">Learn by doing</div><h2>Lessons</h2></div><span id="lesson-count" class="count"></span></div>
+      <p class="muted">Explore short lessons made by the Club Time community. Open a lesson, try the activities, and learn at your own pace.</p>
+      <div class="lesson-toolbar"><label class="search-box lesson-search"><span>⌕</span><input id="lesson-search" type="search" placeholder="Search lessons, subjects, or skills" /></label><button id="new-lesson-from-library" class="secondary-button" type="button">Create a lesson</button></div>
+      <div id="lesson-library" class="lesson-grid"></div>
+      <div id="lesson-viewer" class="lesson-viewer" hidden></div>
+    </section>
+
+    <section class="studio panel page-section" id="studio" data-page-section="studio">
+      <div class="section-heading"><div><div class="eyebrow">Build your own learning world</div><h2>Lessons Studio</h2></div><span class="step">Create · test · share</span></div>
+      <p class="muted">Make a lesson like a friendly learning game. Add text, quizzes, checklists, and code playgrounds, then ask AI to help shape the experience.</p>
+      <div class="studio-layout">
+        <aside class="studio-sidebar">
+          <div class="studio-card"><span class="studio-label">Lesson details</span><label for="lesson-title">Title</label><input id="lesson-title" placeholder="Example: Build your first webpage" /><label for="lesson-subject">Subject</label><input id="lesson-subject" placeholder="Example: Coding" /><label for="lesson-description">Description</label><textarea id="lesson-description" rows="3" placeholder="What will learners make or understand?"></textarea><div class="tone-picker"><span class="studio-label">AI style</span><div class="tone-buttons" role="group" aria-label="AI style"><button type="button" class="tone-button active" data-tone="serious">Serious</button><button type="button" class="tone-button" data-tone="fun">Fun</button></div></div></div>
+          <div class="studio-card"><span class="studio-label">Toolbox</span><p class="toolbox-help">Drop in building blocks for your lesson.</p><div class="toolbox-grid"><button class="tool-button" type="button" data-add-block="text">Aa<span>Text</span></button><button class="tool-button" type="button" data-add-block="quiz">?<span>Quiz</span></button><button class="tool-button" type="button" data-add-block="code">&lt;/&gt;<span>Code</span></button><button class="tool-button" type="button" data-add-block="checklist">✓<span>Checklist</span></button></div></div>
+          <button id="save-lesson" class="studio-primary" type="button">Save lesson <span>→</span></button><div id="studio-status" class="status" aria-live="polite"></div>
+        </aside>
+        <div class="studio-canvas-wrap"><div class="canvas-heading"><div><span class="studio-label">Lesson canvas</span><strong id="canvas-title">Untitled lesson</strong></div><span id="block-count" class="count">0 blocks</span></div><div id="lesson-canvas" class="lesson-canvas"><div class="canvas-empty"><span>✦</span><h3>Your lesson starts here</h3><p>Choose a block from the toolbox, or ask the AI coach to create one for you.</p></div></div></div>
+        <aside class="ai-coach studio-card"><div class="ai-coach-heading"><div><span class="studio-label">AI coach</span><h3>Build with AI</h3></div><span id="ai-tone-badge" class="tone-badge">Serious</span></div><div id="ai-messages" class="ai-messages" aria-live="polite"><div class="ai-message ai-message-bot">Tell me what you want to add. For example: “Make a fun 3-question quiz about photosynthesis.”</div></div><form id="ai-form" class="ai-form"><textarea id="ai-request" rows="3" placeholder="Ask AI to add, rewrite, or explain something..."></textarea><button type="submit">Ask AI <span>↗</span></button></form><small class="ai-safety-note">AI suggestions are drafts. Review lessons before sharing them with students.</small></aside>
+      </div>
     </section>
 
     <section class="settings panel page-section" id="settings" data-page-section="settings">

@@ -298,5 +298,111 @@ clubPagination.addEventListener('click', event => {
   renderClubs();
   clubsElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
-setPage(location.hash === '#publish' ? 'publish' : location.hash === '#recommendations' ? 'recommendations' : location.hash === '#settings' ? 'settings' : location.hash === '#safety' ? 'safety' : 'find');
+setPage(location.hash === '#publish' ? 'publish' : location.hash === '#recommendations' ? 'recommendations' : location.hash === '#lessons' ? 'lessons' : location.hash === '#studio' ? 'studio' : location.hash === '#settings' ? 'settings' : location.hash === '#safety' ? 'safety' : 'find');
 renderClubs();
+
+// Learning workspace: lessons are local-first, while the AI coach can draft new blocks.
+const lessonLibrary = document.querySelector('#lesson-library');
+const lessonViewer = document.querySelector('#lesson-viewer');
+const lessonSearch = document.querySelector('#lesson-search');
+const lessonCount = document.querySelector('#lesson-count');
+const lessonTitle = document.querySelector('#lesson-title');
+const lessonSubject = document.querySelector('#lesson-subject');
+const lessonDescription = document.querySelector('#lesson-description');
+const lessonCanvas = document.querySelector('#lesson-canvas');
+const canvasTitle = document.querySelector('#canvas-title');
+const blockCount = document.querySelector('#block-count');
+const studioStatus = document.querySelector('#studio-status');
+const aiForm = document.querySelector('#ai-form');
+const aiRequest = document.querySelector('#ai-request');
+const aiMessages = document.querySelector('#ai-messages');
+const aiToneBadge = document.querySelector('#ai-tone-badge');
+let lessons = loadLessons();
+let studioBlocks = [];
+let studioTone = 'serious';
+
+function lessonBlock(block, editable = false, index = 0) {
+  const title = escapeHtml(block.title || 'Untitled block');
+  if (editable) {
+    if (block.type === 'quiz') return `<article class="studio-block" data-block-index="${index}"><div class="block-top"><span class="block-kind">Quiz</span><button type="button" class="remove-block" data-remove-block="${index}">Remove</button></div><input data-block-field="title" value="${title}" placeholder="Quiz title" /><input data-block-field="question" value="${escapeHtml(block.question || '')}" placeholder="Question" /><div class="quiz-options">${(block.options || ['', '', '']).map((option, optionIndex) => `<input data-block-option="${optionIndex}" value="${escapeHtml(option)}" placeholder="Answer ${optionIndex + 1}" />`).join('')}</div></article>`;
+    if (block.type === 'checklist') return `<article class="studio-block" data-block-index="${index}"><div class="block-top"><span class="block-kind">Checklist</span><button type="button" class="remove-block" data-remove-block="${index}">Remove</button></div><input data-block-field="title" value="${title}" placeholder="Checklist title" /><textarea data-block-field="items" rows="4" placeholder="One step per line">${escapeHtml((block.items || []).join('\n'))}</textarea></article>`;
+    if (block.type === 'code') return `<article class="studio-block" data-block-index="${index}"><div class="block-top"><span class="block-kind">Code playground</span><button type="button" class="remove-block" data-remove-block="${index}">Remove</button></div><input data-block-field="title" value="${title}" placeholder="Code block title" /><textarea class="code-editor" data-block-field="code" rows="7" spellcheck="false" placeholder="Write HTML, CSS, or JavaScript here">${escapeHtml(block.code || '')}</textarea><button type="button" class="run-code" data-run-block="${index}">Run code</button><div class="code-output" data-code-output="${index}"></div></article>`;
+    return `<article class="studio-block" data-block-index="${index}"><div class="block-top"><span class="block-kind">Text</span><button type="button" class="remove-block" data-remove-block="${index}">Remove</button></div><input data-block-field="title" value="${title}" placeholder="Text block title" /><textarea data-block-field="body" rows="5" placeholder="Explain the idea in your own words">${escapeHtml(block.body || '')}</textarea></article>`;
+  }
+  if (block.type === 'quiz') return `<article class="lesson-block lesson-quiz"><span class="block-kind">Quick check</span><h3>${title}</h3><p>${escapeHtml(block.question || '')}</p><div class="lesson-answers">${(block.options || []).map((option, optionIndex) => `<button type="button" data-answer="${optionIndex}" data-correct="${optionIndex === Number(block.answer)}">${escapeHtml(option)}</button>`).join('')}</div><div class="answer-feedback" aria-live="polite"></div></article>`;
+  if (block.type === 'checklist') return `<article class="lesson-block"><span class="block-kind">Try it</span><h3>${title}</h3><div class="lesson-checklist">${(block.items || []).map(item => `<label><input type="checkbox" /> <span>${escapeHtml(item)}</span></label>`).join('')}</div></article>`;
+  if (block.type === 'code') return `<article class="lesson-block"><span class="block-kind">Code playground</span><h3>${title}</h3><p>Experiment with the code, then run it to see what happens.</p><textarea class="learner-code code-editor" rows="7">${escapeHtml(block.code || '')}</textarea><button type="button" class="run-learner-code">Run code</button><div class="code-output"></div></article>`;
+  return `<article class="lesson-block"><span class="block-kind">Lesson note</span><h3>${title}</h3><p>${escapeHtml(block.body || '')}</p></article>`;
+}
+
+function renderStudio() {
+  canvasTitle.textContent = lessonTitle.value.trim() || 'Untitled lesson';
+  blockCount.textContent = `${studioBlocks.length} ${studioBlocks.length === 1 ? 'block' : 'blocks'}`;
+  lessonCanvas.innerHTML = studioBlocks.length ? studioBlocks.map((block, index) => lessonBlock(block, true, index)).join('') : '<div class="canvas-empty"><span>✦</span><h3>Your lesson starts here</h3><p>Choose a block from the toolbox, or ask the AI coach to create one for you.</p></div>';
+}
+
+function renderLessonLibrary() {
+  const query = lessonSearch.value.trim().toLowerCase();
+  const visible = lessons.filter(lesson => !query || `${lesson.title} ${lesson.subject} ${lesson.description}`.toLowerCase().includes(query));
+  lessonCount.textContent = `${visible.length} ${visible.length === 1 ? 'lesson' : 'lessons'}`;
+  lessonLibrary.innerHTML = visible.length ? visible.map(lesson => `<article class="lesson-card"><div class="lesson-card-top"><span class="lesson-subject">${escapeHtml(lesson.subject || 'Learning')}</span><span class="lesson-block-total">${lesson.blocks.length} blocks</span></div><h3>${escapeHtml(lesson.title)}</h3><p>${escapeHtml(lesson.description || 'A Club Time lesson.')}</p><div class="lesson-card-footer"><span>${escapeHtml(lesson.createdBy || 'Club Time creator')}</span><button type="button" data-open-lesson="${escapeHtml(lesson.id)}">Open lesson →</button></div></article>`).join('') : '<p class="empty">No lessons match yet. Try another search or make one in Lessons Studio.</p>';
+}
+
+function openLesson(lesson) {
+  if (!lesson) return;
+  lessonViewer.hidden = false;
+  lessonViewer.innerHTML = `<div class="lesson-viewer-heading"><button type="button" class="text-button" id="close-lesson">← Back to lessons</button><span class="lesson-subject">${escapeHtml(lesson.subject || 'Learning')}</span><h2>${escapeHtml(lesson.title)}</h2><p>${escapeHtml(lesson.description || '')}</p></div>${lesson.blocks.map(block => lessonBlock(block)).join('')}`;
+  lessonLibrary.hidden = true;
+  document.querySelector('#close-lesson').addEventListener('click', () => { lessonViewer.hidden = true; lessonLibrary.hidden = false; });
+}
+
+function newStudioLesson() {
+  setPage('studio'); history.replaceState(null, '', '#studio');
+  lessonTitle.value = ''; lessonSubject.value = ''; lessonDescription.value = ''; studioBlocks = []; studioTone = 'serious';
+  document.querySelectorAll('.tone-button').forEach(button => button.classList.toggle('active', button.dataset.tone === studioTone));
+  aiToneBadge.textContent = 'Serious'; renderStudio();
+}
+
+function addStudioBlock(type, data = {}) {
+  const defaults = { text: { type, title: 'New lesson note', body: 'Write an explanation, example, or story here.' }, quiz: { type, title: 'Quick check', question: 'What should learners remember?', options: ['The first idea', 'A different idea', 'Another idea'], answer: 0 }, code: { type, title: 'Try it yourself', code: '<h2>Hello, learner!</h2>\n<p>Edit this code and run it.</p>' }, checklist: { type, title: 'Steps to try', items: ['Choose a goal', 'Try one small step', 'Reflect on what you learned'] } };
+  studioBlocks.push({ ...defaults[type], ...data }); renderStudio();
+}
+
+document.querySelectorAll('[data-add-block]').forEach(button => button.addEventListener('click', () => addStudioBlock(button.dataset.addBlock)));
+document.querySelectorAll('.tone-button').forEach(button => button.addEventListener('click', () => { studioTone = button.dataset.tone; document.querySelectorAll('.tone-button').forEach(item => item.classList.toggle('active', item === button)); aiToneBadge.textContent = studioTone === 'fun' ? 'Fun' : 'Serious'; }));
+lessonTitle.addEventListener('input', () => { canvasTitle.textContent = lessonTitle.value.trim() || 'Untitled lesson'; });
+lessonSearch.addEventListener('input', renderLessonLibrary);
+lessonLibrary.addEventListener('click', event => { const button = event.target.closest('[data-open-lesson]'); if (button) openLesson(lessons.find(lesson => lesson.id === button.dataset.openLesson)); });
+document.querySelector('#new-lesson-from-library').addEventListener('click', newStudioLesson);
+lessonCanvas.addEventListener('input', event => {
+  const card = event.target.closest('[data-block-index]'); if (!card) return;
+  const block = studioBlocks[Number(card.dataset.blockIndex)]; if (!block) return;
+  if (event.target.dataset.blockOption !== undefined) { block.options[Number(event.target.dataset.blockOption)] = event.target.value; return; }
+  const field = event.target.dataset.blockField; if (field === 'items') block.items = event.target.value.split('\n').map(item => item.trim()).filter(Boolean); else if (field) block[field] = event.target.value;
+});
+lessonCanvas.addEventListener('click', event => {
+  const remove = event.target.closest('[data-remove-block]'); if (remove) { studioBlocks.splice(Number(remove.dataset.removeBlock), 1); renderStudio(); return; }
+  const run = event.target.closest('[data-run-block]'); if (run) { const block = studioBlocks[Number(run.dataset.runBlock)]; const output = lessonCanvas.querySelector(`[data-code-output="${run.dataset.runBlock}"]`); if (output) output.innerHTML = ''; const frame = document.createElement('iframe'); frame.setAttribute('sandbox', 'allow-scripts'); frame.className = 'code-frame'; frame.srcdoc = block.code || ''; output?.appendChild(frame); }
+});
+lessonViewer.addEventListener('click', event => {
+  const answer = event.target.closest('[data-answer]'); if (answer) { const feedback = answer.parentElement.nextElementSibling; const correct = answer.dataset.correct === 'true'; feedback.textContent = correct ? 'Nice work! That is correct.' : 'Not quite yet. Read the note and try again.'; feedback.className = `answer-feedback ${correct ? 'correct' : 'try-again'}`; }
+  const run = event.target.closest('.run-learner-code'); if (run) { const block = run.closest('.lesson-block'); const output = block.querySelector('.code-output'); const frame = document.createElement('iframe'); frame.setAttribute('sandbox', 'allow-scripts'); frame.className = 'code-frame'; frame.srcdoc = block.querySelector('.learner-code').value; output.innerHTML = ''; output.appendChild(frame); }
+});
+document.querySelector('#save-lesson').addEventListener('click', () => {
+  const title = lessonTitle.value.trim(); if (!title) { studioStatus.className = 'status error'; studioStatus.textContent = 'Give your lesson a title first.'; lessonTitle.focus(); return; }
+  const saved = addLesson({ title, subject: lessonSubject.value.trim() || 'Learning', description: lessonDescription.value.trim() || 'A lesson made in Club Time Studio.', tone: studioTone, blocks: studioBlocks.length ? studioBlocks : [{ type: 'text', title: 'Welcome', body: 'Start learning here.' }] });
+  lessons = loadLessons(); renderLessonLibrary(); studioStatus.className = 'status success'; studioStatus.textContent = `Saved “${saved.title}” to Lessons.`;
+});
+aiForm.addEventListener('submit', async event => {
+  event.preventDefault(); const request = aiRequest.value.trim(); if (!request) return;
+  const userMessage = document.createElement('div'); userMessage.className = 'ai-message ai-message-user'; userMessage.textContent = request; aiMessages.appendChild(userMessage); aiRequest.value = '';
+  const thinking = document.createElement('div'); thinking.className = 'ai-message ai-message-bot'; thinking.textContent = 'Thinking…'; aiMessages.appendChild(thinking); aiMessages.scrollTop = aiMessages.scrollHeight;
+  try {
+    const response = await fetch('/api/lesson-ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ request, tone: studioTone, lesson: { title: lessonTitle.value, subject: lessonSubject.value, description: lessonDescription.value, blocks: studioBlocks } }) });
+    const result = await response.json(); if (!response.ok) throw new Error(result.error?.message || result.error || 'The AI coach is unavailable.');
+    thinking.textContent = result.reply || 'I added that to your lesson.'; if (result.block) { studioBlocks.push(result.block); renderStudio(); }
+  } catch (error) { thinking.textContent = `${error.message} You can still use the toolbox to build this lesson.`; }
+  aiMessages.scrollTop = aiMessages.scrollHeight;
+});
+if (location.hash === '#lessons' || location.hash === '#studio') { setPage(location.hash.slice(1)); }
+renderLessonLibrary(); renderStudio();
