@@ -306,6 +306,8 @@ const lessonLibrary = document.querySelector('#lesson-library');
 const lessonViewer = document.querySelector('#lesson-viewer');
 const lessonSearch = document.querySelector('#lesson-search');
 const lessonCount = document.querySelector('#lesson-count');
+const lessonsSection = document.querySelector('#lessons');
+const lessonToolbar = document.querySelector('.lesson-toolbar');
 const lessonTitle = document.querySelector('#lesson-title');
 const lessonSubject = document.querySelector('#lesson-subject');
 const lessonDescription = document.querySelector('#lesson-description');
@@ -321,22 +323,27 @@ const viewerPreviewTitle = document.querySelector('#viewer-preview-title');
 const viewerPreviewStep = document.querySelector('#viewer-preview-step');
 const viewerScreen = document.querySelector('#viewer-screen');
 const runLesson = document.querySelector('#run-lesson');
+const studioLessonList = document.querySelector('#studio-lesson-list');
+const newStudioLessonButton = document.querySelector('#new-studio-lesson');
 let lessons = loadLessons();
 let studioBlocks = [];
 let studioTone = 'serious';
 let viewerBlockIndex = 0;
 let draggedStudioIndex = null;
+let studioEditingId = null;
 
 function lessonBlock(block, editable = false, index = 0) {
   const title = escapeHtml(block.title || 'Untitled block');
   if (editable) {
     if (block.type === 'quiz') return `<article class="studio-block" draggable="true" data-block-index="${index}"><div class="block-top"><span class="block-kind">Quiz</span><button type="button" class="remove-block" data-remove-block="${index}">Remove</button></div><input data-block-field="title" value="${title}" placeholder="Quiz title" /><input data-block-field="question" value="${escapeHtml(block.question || '')}" placeholder="Question" /><div class="quiz-options">${(block.options || ['', '', '']).map((option, optionIndex) => `<input data-block-option="${optionIndex}" value="${escapeHtml(option)}" placeholder="Answer ${optionIndex + 1}" />`).join('')}</div></article>`;
     if (block.type === 'checklist') return `<article class="studio-block" draggable="true" data-block-index="${index}"><div class="block-top"><span class="block-kind">Checklist</span><button type="button" class="remove-block" data-remove-block="${index}">Remove</button></div><input data-block-field="title" value="${title}" placeholder="Checklist title" /><textarea data-block-field="items" rows="4" placeholder="One step per line">${escapeHtml((block.items || []).join('\n'))}</textarea></article>`;
+    if (block.type === 'image') return `<article class="studio-block" draggable="true" data-block-index="${index}"><div class="block-top"><span class="block-kind">Image</span><button type="button" class="remove-block" data-remove-block="${index}">Remove</button></div><input data-block-field="title" value="${title}" placeholder="Image title" /><input data-block-field="alt" value="${escapeHtml(block.alt || '')}" placeholder="Describe the image" /><label class="image-upload-label" for="studio-image-${index}">Upload your image<input id="studio-image-${index}" type="file" data-block-image accept="image/png,image/jpeg,image/webp" /></label>${block.image ? `<img class="studio-image-preview" src="${block.image}" alt="${escapeHtml(block.alt || '')}" />` : '<div class="image-empty">Choose a PNG, JPG, or WEBP image.</div>'}</article>`;
     if (block.type === 'code') return `<article class="studio-block" draggable="true" data-block-index="${index}"><div class="block-top"><span class="block-kind">Code playground</span><button type="button" class="remove-block" data-remove-block="${index}">Remove</button></div><input data-block-field="title" value="${title}" placeholder="Code block title" /><textarea class="code-editor" data-block-field="code" rows="7" spellcheck="false" placeholder="Write HTML, CSS, or JavaScript here">${escapeHtml(block.code || '')}</textarea><button type="button" class="run-code" data-run-block="${index}">Run code</button><div class="code-output" data-code-output="${index}"></div></article>`;
     return `<article class="studio-block" draggable="true" data-block-index="${index}"><div class="block-top"><span class="block-kind">Text</span><button type="button" class="remove-block" data-remove-block="${index}">Remove</button></div><input data-block-field="title" value="${title}" placeholder="Text block title" /><textarea data-block-field="body" rows="5" placeholder="Explain the idea in your own words">${escapeHtml(block.body || '')}</textarea></article>`;
   }
   if (block.type === 'quiz') return `<article class="lesson-block lesson-quiz"><span class="block-kind">Quick check</span><h3>${title}</h3><p>${escapeHtml(block.question || '')}</p><div class="lesson-answers">${(block.options || []).map((option, optionIndex) => `<button type="button" data-answer="${optionIndex}" data-correct="${optionIndex === Number(block.answer)}">${escapeHtml(option)}</button>`).join('')}</div><div class="answer-feedback" aria-live="polite"></div></article>`;
   if (block.type === 'checklist') return `<article class="lesson-block"><span class="block-kind">Try it</span><h3>${title}</h3><div class="lesson-checklist">${(block.items || []).map(item => `<label><input type="checkbox" /> <span>${escapeHtml(item)}</span></label>`).join('')}</div></article>`;
+  if (block.type === 'image') return `<article class="lesson-block lesson-image-block"><span class="block-kind">Visual</span><h3>${title}</h3>${block.image ? `<img class="lesson-image" src="${block.image}" alt="${escapeHtml(block.alt || title)}" />` : '<p>This image block is waiting for a picture from its creator.</p>'}</article>`;
   if (block.type === 'code') return `<article class="lesson-block"><span class="block-kind">Code playground</span><h3>${title}</h3><p>Experiment with the code, then run it to see what happens.</p><textarea class="learner-code code-editor" rows="7">${escapeHtml(block.code || '')}</textarea><button type="button" class="run-learner-code">Run code</button><div class="code-output"></div></article>`;
   return `<article class="lesson-block"><span class="block-kind">Lesson note</span><h3>${title}</h3><p>${escapeHtml(block.body || '')}</p></article>`;
 }
@@ -345,6 +352,7 @@ function renderStudio() {
   canvasTitle.textContent = lessonTitle.value.trim() || 'Untitled lesson';
   blockCount.textContent = `${studioBlocks.length} ${studioBlocks.length === 1 ? 'block' : 'blocks'}`;
   lessonCanvas.innerHTML = studioBlocks.length ? studioBlocks.map((block, index) => lessonBlock(block, true, index)).join('') : '<div class="canvas-empty"><span>✦</span><h3>Your lesson starts here</h3><p>Choose a block from the toolbox, or ask the AI coach to create one for you.</p></div>';
+  renderStudioLessonList();
   renderViewerPreview();
 }
 
@@ -369,24 +377,38 @@ function renderLessonLibrary() {
   lessonLibrary.innerHTML = visible.length ? visible.map(lesson => `<article class="lesson-card"><div class="lesson-card-top"><span class="lesson-subject">${escapeHtml(lesson.subject || 'Learning')}</span><span class="lesson-block-total">${lesson.blocks.length} blocks</span></div><h3>${escapeHtml(lesson.title)}</h3><p>${escapeHtml(lesson.description || 'A Club Time lesson.')}</p><div class="lesson-card-footer"><span>${escapeHtml(lesson.createdBy || 'Club Time creator')}</span><button type="button" data-open-lesson="${escapeHtml(lesson.id)}">Open lesson →</button></div></article>`).join('') : '<p class="empty">No lessons match yet. Try another search or make one in Lessons Studio.</p>';
 }
 
+function renderStudioLessonList() {
+  if (!studioLessonList) return;
+  const editableLessons = lessons.filter(lesson => !lesson.sample);
+  studioLessonList.innerHTML = editableLessons.length ? editableLessons.map(lesson => `<div class="studio-lesson-row ${lesson.id === studioEditingId ? 'active' : ''}"><div><strong>${escapeHtml(lesson.title || 'Untitled lesson')}</strong><span>${escapeHtml(lesson.subject || 'Learning')} · ${lesson.blocks.length} blocks</span></div><button type="button" data-edit-lesson="${escapeHtml(lesson.id)}">Open</button></div>`).join('') : '<p class="studio-library-empty">Your saved lessons will appear here so you can keep working tomorrow.</p>';
+}
+
 function openLesson(lesson) {
   if (!lesson) return;
+  lessonsSection.classList.add('lesson-open'); lessonToolbar.hidden = true;
   lessonViewer.hidden = false;
   lessonViewer.innerHTML = `<div class="lesson-viewer-heading"><button type="button" class="text-button" id="close-lesson">← Back to lessons</button><span class="lesson-subject">${escapeHtml(lesson.subject || 'Learning')}</span><h2>${escapeHtml(lesson.title)}</h2><p>${escapeHtml(lesson.description || '')}</p></div>${lesson.blocks.map(block => lessonBlock(block)).join('')}`;
   lessonLibrary.hidden = true;
-  document.querySelector('#close-lesson').addEventListener('click', () => { lessonViewer.hidden = true; lessonLibrary.hidden = false; });
+  document.querySelector('#close-lesson').addEventListener('click', () => { lessonViewer.hidden = true; lessonLibrary.hidden = false; lessonToolbar.hidden = false; lessonsSection.classList.remove('lesson-open'); });
 }
 
 function newStudioLesson() {
   setPage('studio'); history.replaceState(null, '', '#studio');
-  lessonTitle.value = ''; lessonSubject.value = ''; lessonDescription.value = ''; studioBlocks = []; studioTone = 'serious';
+  studioEditingId = null; lessonTitle.value = ''; lessonSubject.value = ''; lessonDescription.value = ''; studioBlocks = []; studioTone = 'serious';
   document.querySelectorAll('.tone-button').forEach(button => button.classList.toggle('active', button.dataset.tone === studioTone));
   aiToneBadge.textContent = 'Serious'; renderStudio();
 }
 
 function addStudioBlock(type, data = {}) {
-  const defaults = { text: { type, title: 'New lesson note', body: 'Write an explanation, example, or story here.' }, quiz: { type, title: 'Quick check', question: 'What should learners remember?', options: ['The first idea', 'A different idea', 'Another idea'], answer: 0 }, code: { type, title: 'Try it yourself', code: '<h2>Hello, learner!</h2>\n<p>Edit this code and run it.</p>' }, checklist: { type, title: 'Steps to try', items: ['Choose a goal', 'Try one small step', 'Reflect on what you learned'] } };
+  const defaults = { text: { type, title: 'New lesson note', body: 'Write an explanation, example, or story here.' }, image: { type, title: 'A helpful picture', alt: '', image: '' }, quiz: { type, title: 'Quick check', question: 'What should learners remember?', options: ['The first idea', 'A different idea', 'Another idea'], answer: 0 }, code: { type, title: 'Try it yourself', code: '<h2>Hello, learner!</h2>\n<p>Edit this code and run it.</p>' }, checklist: { type, title: 'Steps to try', items: ['Choose a goal', 'Try one small step', 'Reflect on what you learned'] } };
   studioBlocks.push({ ...defaults[type], ...data }); renderStudio();
+}
+
+function editStudioLesson(lesson) {
+  if (!lesson) return;
+  studioEditingId = lesson.id; lessonTitle.value = lesson.title || ''; lessonSubject.value = lesson.subject || ''; lessonDescription.value = lesson.description || ''; studioTone = lesson.tone || 'serious'; studioBlocks = JSON.parse(JSON.stringify(lesson.blocks || []));
+  document.querySelectorAll('.tone-button').forEach(button => button.classList.toggle('active', button.dataset.tone === studioTone));
+  aiToneBadge.textContent = studioTone === 'fun' ? 'Fun' : 'Serious'; setPage('studio'); history.replaceState(null, '', '#studio'); renderStudio();
 }
 
 document.querySelectorAll('[data-add-block]').forEach(button => button.addEventListener('click', () => addStudioBlock(button.dataset.addBlock)));
@@ -394,12 +416,19 @@ document.querySelectorAll('.tone-button').forEach(button => button.addEventListe
 lessonTitle.addEventListener('input', () => { canvasTitle.textContent = lessonTitle.value.trim() || 'Untitled lesson'; renderViewerPreview(); });
 lessonSearch.addEventListener('input', renderLessonLibrary);
 lessonLibrary.addEventListener('click', event => { const button = event.target.closest('[data-open-lesson]'); if (button) openLesson(lessons.find(lesson => lesson.id === button.dataset.openLesson)); });
+studioLessonList.addEventListener('click', event => { const button = event.target.closest('[data-edit-lesson]'); if (button) editStudioLesson(lessons.find(lesson => lesson.id === button.dataset.editLesson)); });
 document.querySelector('#new-lesson-from-library').addEventListener('click', newStudioLesson);
+newStudioLessonButton.addEventListener('click', newStudioLesson);
 lessonCanvas.addEventListener('input', event => {
   const card = event.target.closest('[data-block-index]'); if (!card) return;
   const block = studioBlocks[Number(card.dataset.blockIndex)]; if (!block) return;
   if (event.target.dataset.blockOption !== undefined) { block.options[Number(event.target.dataset.blockOption)] = event.target.value; return; }
   const field = event.target.dataset.blockField; if (field === 'items') block.items = event.target.value.split('\n').map(item => item.trim()).filter(Boolean); else if (field) block[field] = event.target.value;
+});
+lessonCanvas.addEventListener('change', event => {
+  const upload = event.target.closest('[data-block-image]'); if (!upload || !upload.files?.[0]) return;
+  const file = upload.files[0]; if (file.size > 700000) { studioStatus.className = 'status error'; studioStatus.textContent = 'Please choose an image under 700 KB.'; upload.value = ''; return; }
+  const reader = new FileReader(); reader.onload = () => { const block = studioBlocks[Number(upload.closest('[data-block-index]').dataset.blockIndex)]; if (block) { block.image = reader.result; studioStatus.className = 'status success'; studioStatus.textContent = 'Image added to this block.'; renderStudio(); } }; reader.readAsDataURL(file);
 });
 lessonCanvas.addEventListener('click', event => {
   const remove = event.target.closest('[data-remove-block]'); if (remove) { studioBlocks.splice(Number(remove.dataset.removeBlock), 1); renderStudio(); return; }
@@ -432,8 +461,11 @@ lessonViewer.addEventListener('click', event => {
 });
 document.querySelector('#save-lesson').addEventListener('click', () => {
   const title = lessonTitle.value.trim(); if (!title) { studioStatus.className = 'status error'; studioStatus.textContent = 'Give your lesson a title first.'; lessonTitle.focus(); return; }
-  const saved = addLesson({ title, subject: lessonSubject.value.trim() || 'Learning', description: lessonDescription.value.trim() || 'A lesson made in Club Time Studio.', tone: studioTone, blocks: studioBlocks.length ? studioBlocks : [{ type: 'text', title: 'Welcome', body: 'Start learning here.' }] });
-  lessons = loadLessons(); renderLessonLibrary(); studioStatus.className = 'status success'; studioStatus.textContent = `Saved “${saved.title}” to Lessons.`;
+  const lessonData = { title, subject: lessonSubject.value.trim() || 'Learning', description: lessonDescription.value.trim() || 'A lesson made in Club Time Studio.', tone: studioTone, blocks: studioBlocks.length ? studioBlocks : [{ type: 'text', title: 'Welcome', body: 'Start learning here.' }] };
+  let saved;
+  if (studioEditingId) { const existing = lessons.find(lesson => lesson.id === studioEditingId); saved = existing ? { ...existing, ...lessonData, updatedAt: new Date().toISOString() } : null; if (saved) saveLessons(lessons.map(lesson => lesson.id === studioEditingId ? saved : lesson)); }
+  if (!saved) { saved = addLesson(lessonData); studioEditingId = saved.id; }
+  lessons = loadLessons(); renderLessonLibrary(); renderStudioLessonList(); studioStatus.className = 'status success'; studioStatus.textContent = `Saved “${saved.title}”. You can reopen it from Your lessons.`;
 });
 aiForm.addEventListener('submit', async event => {
   event.preventDefault(); const request = aiRequest.value.trim(); if (!request) return;
