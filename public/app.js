@@ -422,7 +422,16 @@ newStudioLessonButton.addEventListener('click', newStudioLesson);
 lessonCanvas.addEventListener('input', event => {
   const card = event.target.closest('[data-block-index]'); if (!card) return;
   const block = studioBlocks[Number(card.dataset.blockIndex)]; if (!block) return;
-  if (event.target.dataset.blockOption !== undefined) { block.options[Number(event.target.dataset.blockOption)] = event.target.value; return; }
+  if (event.target.dataset.blockOption !== undefined) {
+    block.options[Number(event.target.dataset.blockOption)] = event.target.value;
+    const answerSelect = card.querySelector('select[data-block-field="answer"]');
+    if (answerSelect) {
+      const selectedAnswer = String(block.answer ?? 0);
+      answerSelect.innerHTML = block.options.map((option, optionIndex) => `<option value="${optionIndex}">${String.fromCharCode(65 + optionIndex)}${option ? ` — ${escapeHtml(option)}` : ''}</option>`).join('');
+      answerSelect.value = selectedAnswer;
+    }
+    return;
+  }
   const field = event.target.dataset.blockField; if (field === 'items') block.items = event.target.value.split('\n').map(item => item.trim()).filter(Boolean); else if (field) block[field] = event.target.value;
 });
 lessonCanvas.addEventListener('change', event => {
