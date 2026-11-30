@@ -317,17 +317,23 @@ const aiForm = document.querySelector('#ai-form');
 const aiRequest = document.querySelector('#ai-request');
 const aiMessages = document.querySelector('#ai-messages');
 const aiToneBadge = document.querySelector('#ai-tone-badge');
+const viewerPreviewTitle = document.querySelector('#viewer-preview-title');
+const viewerPreviewStep = document.querySelector('#viewer-preview-step');
+const viewerScreen = document.querySelector('#viewer-screen');
+const runLesson = document.querySelector('#run-lesson');
 let lessons = loadLessons();
 let studioBlocks = [];
 let studioTone = 'serious';
+let viewerBlockIndex = 0;
+let draggedStudioIndex = null;
 
 function lessonBlock(block, editable = false, index = 0) {
   const title = escapeHtml(block.title || 'Untitled block');
   if (editable) {
-    if (block.type === 'quiz') return `<article class="studio-block" data-block-index="${index}"><div class="block-top"><span class="block-kind">Quiz</span><button type="button" class="remove-block" data-remove-block="${index}">Remove</button></div><input data-block-field="title" value="${title}" placeholder="Quiz title" /><input data-block-field="question" value="${escapeHtml(block.question || '')}" placeholder="Question" /><div class="quiz-options">${(block.options || ['', '', '']).map((option, optionIndex) => `<input data-block-option="${optionIndex}" value="${escapeHtml(option)}" placeholder="Answer ${optionIndex + 1}" />`).join('')}</div></article>`;
-    if (block.type === 'checklist') return `<article class="studio-block" data-block-index="${index}"><div class="block-top"><span class="block-kind">Checklist</span><button type="button" class="remove-block" data-remove-block="${index}">Remove</button></div><input data-block-field="title" value="${title}" placeholder="Checklist title" /><textarea data-block-field="items" rows="4" placeholder="One step per line">${escapeHtml((block.items || []).join('\n'))}</textarea></article>`;
-    if (block.type === 'code') return `<article class="studio-block" data-block-index="${index}"><div class="block-top"><span class="block-kind">Code playground</span><button type="button" class="remove-block" data-remove-block="${index}">Remove</button></div><input data-block-field="title" value="${title}" placeholder="Code block title" /><textarea class="code-editor" data-block-field="code" rows="7" spellcheck="false" placeholder="Write HTML, CSS, or JavaScript here">${escapeHtml(block.code || '')}</textarea><button type="button" class="run-code" data-run-block="${index}">Run code</button><div class="code-output" data-code-output="${index}"></div></article>`;
-    return `<article class="studio-block" data-block-index="${index}"><div class="block-top"><span class="block-kind">Text</span><button type="button" class="remove-block" data-remove-block="${index}">Remove</button></div><input data-block-field="title" value="${title}" placeholder="Text block title" /><textarea data-block-field="body" rows="5" placeholder="Explain the idea in your own words">${escapeHtml(block.body || '')}</textarea></article>`;
+    if (block.type === 'quiz') return `<article class="studio-block" draggable="true" data-block-index="${index}"><div class="block-top"><span class="block-kind">Quiz</span><button type="button" class="remove-block" data-remove-block="${index}">Remove</button></div><input data-block-field="title" value="${title}" placeholder="Quiz title" /><input data-block-field="question" value="${escapeHtml(block.question || '')}" placeholder="Question" /><div class="quiz-options">${(block.options || ['', '', '']).map((option, optionIndex) => `<input data-block-option="${optionIndex}" value="${escapeHtml(option)}" placeholder="Answer ${optionIndex + 1}" />`).join('')}</div></article>`;
+    if (block.type === 'checklist') return `<article class="studio-block" draggable="true" data-block-index="${index}"><div class="block-top"><span class="block-kind">Checklist</span><button type="button" class="remove-block" data-remove-block="${index}">Remove</button></div><input data-block-field="title" value="${title}" placeholder="Checklist title" /><textarea data-block-field="items" rows="4" placeholder="One step per line">${escapeHtml((block.items || []).join('\n'))}</textarea></article>`;
+    if (block.type === 'code') return `<article class="studio-block" draggable="true" data-block-index="${index}"><div class="block-top"><span class="block-kind">Code playground</span><button type="button" class="remove-block" data-remove-block="${index}">Remove</button></div><input data-block-field="title" value="${title}" placeholder="Code block title" /><textarea class="code-editor" data-block-field="code" rows="7" spellcheck="false" placeholder="Write HTML, CSS, or JavaScript here">${escapeHtml(block.code || '')}</textarea><button type="button" class="run-code" data-run-block="${index}">Run code</button><div class="code-output" data-code-output="${index}"></div></article>`;
+    return `<article class="studio-block" draggable="true" data-block-index="${index}"><div class="block-top"><span class="block-kind">Text</span><button type="button" class="remove-block" data-remove-block="${index}">Remove</button></div><input data-block-field="title" value="${title}" placeholder="Text block title" /><textarea data-block-field="body" rows="5" placeholder="Explain the idea in your own words">${escapeHtml(block.body || '')}</textarea></article>`;
   }
   if (block.type === 'quiz') return `<article class="lesson-block lesson-quiz"><span class="block-kind">Quick check</span><h3>${title}</h3><p>${escapeHtml(block.question || '')}</p><div class="lesson-answers">${(block.options || []).map((option, optionIndex) => `<button type="button" data-answer="${optionIndex}" data-correct="${optionIndex === Number(block.answer)}">${escapeHtml(option)}</button>`).join('')}</div><div class="answer-feedback" aria-live="polite"></div></article>`;
   if (block.type === 'checklist') return `<article class="lesson-block"><span class="block-kind">Try it</span><h3>${title}</h3><div class="lesson-checklist">${(block.items || []).map(item => `<label><input type="checkbox" /> <span>${escapeHtml(item)}</span></label>`).join('')}</div></article>`;
@@ -339,6 +345,21 @@ function renderStudio() {
   canvasTitle.textContent = lessonTitle.value.trim() || 'Untitled lesson';
   blockCount.textContent = `${studioBlocks.length} ${studioBlocks.length === 1 ? 'block' : 'blocks'}`;
   lessonCanvas.innerHTML = studioBlocks.length ? studioBlocks.map((block, index) => lessonBlock(block, true, index)).join('') : '<div class="canvas-empty"><span>✦</span><h3>Your lesson starts here</h3><p>Choose a block from the toolbox, or ask the AI coach to create one for you.</p></div>';
+  renderViewerPreview();
+}
+
+function renderViewerPreview(reset = false) {
+  viewerPreviewTitle.textContent = lessonTitle.value.trim() || 'Untitled lesson';
+  if (reset) viewerBlockIndex = 0;
+  if (!studioBlocks.length) {
+    viewerPreviewStep.textContent = 'Ready to run';
+    viewerScreen.innerHTML = '<div class="viewer-empty"><span>▶</span><h3>Your learner view appears here</h3><p>Add blocks, then press Run lesson to preview it from the beginning.</p></div>';
+    return;
+  }
+  viewerBlockIndex = Math.min(viewerBlockIndex, studioBlocks.length - 1);
+  const progress = ((viewerBlockIndex + 1) / studioBlocks.length) * 100;
+  viewerPreviewStep.textContent = `Block ${viewerBlockIndex + 1} of ${studioBlocks.length}`;
+  viewerScreen.innerHTML = `<div class="viewer-lesson-progress"><span style="width:${progress}%"></span></div><div class="viewer-block">${lessonBlock(studioBlocks[viewerBlockIndex])}</div><div class="viewer-controls"><button type="button" id="viewer-prev" ${viewerBlockIndex === 0 ? 'disabled' : ''}>← Previous</button><button type="button" id="viewer-next" ${viewerBlockIndex === studioBlocks.length - 1 ? 'disabled' : ''}>Next →</button></div>`;
 }
 
 function renderLessonLibrary() {
@@ -370,7 +391,7 @@ function addStudioBlock(type, data = {}) {
 
 document.querySelectorAll('[data-add-block]').forEach(button => button.addEventListener('click', () => addStudioBlock(button.dataset.addBlock)));
 document.querySelectorAll('.tone-button').forEach(button => button.addEventListener('click', () => { studioTone = button.dataset.tone; document.querySelectorAll('.tone-button').forEach(item => item.classList.toggle('active', item === button)); aiToneBadge.textContent = studioTone === 'fun' ? 'Fun' : 'Serious'; }));
-lessonTitle.addEventListener('input', () => { canvasTitle.textContent = lessonTitle.value.trim() || 'Untitled lesson'; });
+lessonTitle.addEventListener('input', () => { canvasTitle.textContent = lessonTitle.value.trim() || 'Untitled lesson'; renderViewerPreview(); });
 lessonSearch.addEventListener('input', renderLessonLibrary);
 lessonLibrary.addEventListener('click', event => { const button = event.target.closest('[data-open-lesson]'); if (button) openLesson(lessons.find(lesson => lesson.id === button.dataset.openLesson)); });
 document.querySelector('#new-lesson-from-library').addEventListener('click', newStudioLesson);
@@ -384,6 +405,27 @@ lessonCanvas.addEventListener('click', event => {
   const remove = event.target.closest('[data-remove-block]'); if (remove) { studioBlocks.splice(Number(remove.dataset.removeBlock), 1); renderStudio(); return; }
   const run = event.target.closest('[data-run-block]'); if (run) { const block = studioBlocks[Number(run.dataset.runBlock)]; const output = lessonCanvas.querySelector(`[data-code-output="${run.dataset.runBlock}"]`); if (output) output.innerHTML = ''; const frame = document.createElement('iframe'); frame.setAttribute('sandbox', 'allow-scripts'); frame.className = 'code-frame'; frame.srcdoc = block.code || ''; output?.appendChild(frame); }
 });
+lessonCanvas.addEventListener('dragstart', event => {
+  const card = event.target.closest('[data-block-index]'); if (!card) return;
+  draggedStudioIndex = Number(card.dataset.blockIndex); card.classList.add('dragging'); event.dataTransfer.effectAllowed = 'move';
+});
+lessonCanvas.addEventListener('dragover', event => {
+  const card = event.target.closest('[data-block-index]'); if (!card) return;
+  event.preventDefault(); card.classList.add('drag-over');
+});
+lessonCanvas.addEventListener('dragleave', event => event.target.closest('[data-block-index]')?.classList.remove('drag-over'));
+lessonCanvas.addEventListener('drop', event => {
+  const card = event.target.closest('[data-block-index]'); if (!card || draggedStudioIndex === null) return;
+  event.preventDefault(); const targetIndex = Number(card.dataset.blockIndex); const [moved] = studioBlocks.splice(draggedStudioIndex, 1); const insertionIndex = draggedStudioIndex < targetIndex ? targetIndex - 1 : targetIndex; studioBlocks.splice(Math.max(0, insertionIndex), 0, moved); draggedStudioIndex = null; renderStudio();
+});
+lessonCanvas.addEventListener('dragend', () => { draggedStudioIndex = null; lessonCanvas.querySelectorAll('.dragging,.drag-over').forEach(card => card.classList.remove('dragging', 'drag-over')); });
+viewerScreen.addEventListener('click', event => {
+  if (event.target.closest('#viewer-prev')) { viewerBlockIndex = Math.max(0, viewerBlockIndex - 1); renderViewerPreview(); }
+  if (event.target.closest('#viewer-next')) { viewerBlockIndex = Math.min(studioBlocks.length - 1, viewerBlockIndex + 1); renderViewerPreview(); }
+  const answer = event.target.closest('[data-answer]'); if (answer) { const feedback = answer.parentElement.nextElementSibling; const correct = answer.dataset.correct === 'true'; feedback.textContent = correct ? 'Nice work! That is correct.' : 'Not quite yet. Read the note and try again.'; feedback.className = `answer-feedback ${correct ? 'correct' : 'try-again'}`; }
+  const run = event.target.closest('.run-learner-code'); if (run) { const block = run.closest('.lesson-block'); const output = block.querySelector('.code-output'); const frame = document.createElement('iframe'); frame.setAttribute('sandbox', 'allow-scripts'); frame.className = 'code-frame'; frame.srcdoc = block.querySelector('.learner-code').value; output.innerHTML = ''; output.appendChild(frame); }
+});
+runLesson.addEventListener('click', () => { viewerBlockIndex = 0; renderViewerPreview(true); viewerScreen.classList.remove('viewer-reset'); void viewerScreen.offsetWidth; viewerScreen.classList.add('viewer-reset'); });
 lessonViewer.addEventListener('click', event => {
   const answer = event.target.closest('[data-answer]'); if (answer) { const feedback = answer.parentElement.nextElementSibling; const correct = answer.dataset.correct === 'true'; feedback.textContent = correct ? 'Nice work! That is correct.' : 'Not quite yet. Read the note and try again.'; feedback.className = `answer-feedback ${correct ? 'correct' : 'try-again'}`; }
   const run = event.target.closest('.run-learner-code'); if (run) { const block = run.closest('.lesson-block'); const output = block.querySelector('.code-output'); const frame = document.createElement('iframe'); frame.setAttribute('sandbox', 'allow-scripts'); frame.className = 'code-frame'; frame.srcdoc = block.querySelector('.learner-code').value; output.innerHTML = ''; output.appendChild(frame); }

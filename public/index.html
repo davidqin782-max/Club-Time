@@ -65,6 +65,10 @@
     <section class="studio panel page-section" id="studio" data-page-section="studio">
       <div class="section-heading"><div><div class="eyebrow">Build your own learning world</div><h2>Lessons Studio</h2></div><span class="step">Create · test · share</span></div>
       <p class="muted">Make a lesson like a friendly learning game. Add text, quizzes, checklists, and code playgrounds, then ask AI to help shape the experience.</p>
+      <div class="viewer-preview studio-card">
+        <div class="viewer-preview-heading"><div><span class="studio-label">Viewer preview</span><strong id="viewer-preview-title">Untitled lesson</strong></div><div class="viewer-preview-actions"><span id="viewer-preview-step">Ready to run</span><button id="run-lesson" class="studio-primary" type="button">Run lesson <span>▶</span></button></div></div>
+        <div id="viewer-screen" class="viewer-screen"><div class="viewer-empty"><span>▶</span><h3>Your learner view appears here</h3><p>Add blocks, then press Run lesson to preview it from the beginning.</p></div></div>
+      </div>
       <div class="studio-layout">
         <aside class="studio-sidebar">
           <div class="studio-card"><span class="studio-label">Lesson details</span><label for="lesson-title">Title</label><input id="lesson-title" placeholder="Example: Build your first webpage" /><label for="lesson-subject">Subject</label><input id="lesson-subject" placeholder="Example: Coding" /><label for="lesson-description">Description</label><textarea id="lesson-description" rows="3" placeholder="What will learners make or understand?"></textarea><div class="tone-picker"><span class="studio-label">AI style</span><div class="tone-buttons" role="group" aria-label="AI style"><button type="button" class="tone-button active" data-tone="serious">Serious</button><button type="button" class="tone-button" data-tone="fun">Fun</button></div></div></div>
