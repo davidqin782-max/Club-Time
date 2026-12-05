@@ -345,7 +345,7 @@ function lessonBlock(block, editable = false, index = 0) {
   if (block.type === 'quiz') return `<article class="lesson-block lesson-quiz"><span class="block-kind">Quick check</span><h3>${title}</h3><p>${escapeHtml(block.question || '')}</p><div class="lesson-answers">${(block.options || []).map((option, optionIndex) => `<button type="button" data-answer="${optionIndex}" data-correct="${optionIndex === Number(block.answer)}">${escapeHtml(option)}</button>`).join('')}</div><div class="answer-feedback" aria-live="polite"></div></article>`;
   if (block.type === 'checklist') return `<article class="lesson-block"><span class="block-kind">Try it</span><h3>${title}</h3><div class="lesson-checklist">${(block.items || []).map(item => `<label><input type="checkbox" /> <span>${escapeHtml(item)}</span></label>`).join('')}</div></article>`;
   if (block.type === 'image') return `<article class="lesson-block lesson-image-block"><span class="block-kind">Visual</span><h3>${title}</h3>${block.image ? `<img class="lesson-image" src="${block.image}" alt="${escapeHtml(block.alt || title)}" />` : '<p>This image block is waiting for a picture from its creator.</p>'}</article>`;
-  if (block.type === 'code') return `<article class="lesson-block"><span class="block-kind">Code example</span><h3>${title}</h3><p>This code runs automatically. Copy it if you want to use it in your own project.</p><pre class="code-copy"><code>${escapeHtml(block.code || '')}</code></pre><button type="button" class="copy-code" data-copy-code="${escapeHtml(block.code || '')}">Copy code</button><div class="code-preview"></div></article>`;
+  if (block.type === 'code') return `<article class="lesson-block" data-code-preview-source="${escapeHtml(block.code || '')}"><span class="block-kind">Interactive example</span><h3>${title}</h3><p>Explore the example below.</p><div class="code-preview"></div></article>`;
   return `<article class="lesson-block"><span class="block-kind">Lesson note</span><h3>${title}</h3><p>${escapeHtml(block.body || '')}</p></article>`;
 }
 
@@ -360,7 +360,7 @@ function renderStudio() {
 
 function renderCodePreviews(container) {
   container.querySelectorAll('.lesson-block, .studio-block').forEach(card => {
-    const code = card.querySelector('[data-block-field="code"]')?.value || card.querySelector('.code-copy code')?.textContent;
+    const code = card.querySelector('[data-block-field="code"]')?.value ?? card.dataset.codePreviewSource;
     const preview = card.querySelector('.code-preview');
     if (!preview || code === undefined) return;
     preview.innerHTML = '';
@@ -475,12 +475,10 @@ viewerScreen.addEventListener('click', event => {
   if (event.target.closest('#viewer-prev')) { viewerBlockIndex = Math.max(0, viewerBlockIndex - 1); renderViewerPreview(); }
   if (event.target.closest('#viewer-next')) { viewerBlockIndex = Math.min(studioBlocks.length - 1, viewerBlockIndex + 1); renderViewerPreview(); }
   const answer = event.target.closest('[data-answer]'); if (answer) { const feedback = answer.parentElement.nextElementSibling; const correct = answer.dataset.correct === 'true'; feedback.textContent = correct ? 'Nice work! That is correct.' : 'Not quite yet. Read the note and try again.'; feedback.className = `answer-feedback ${correct ? 'correct' : 'try-again'}`; }
-  const copy = event.target.closest('.copy-code'); if (copy) { const copied = navigator.clipboard?.writeText(copy.dataset.copyCode || '') || Promise.resolve(); copied.then(() => { copy.textContent = 'Copied!'; setTimeout(() => { copy.textContent = 'Copy code'; }, 1200); }); }
 });
 runLesson.addEventListener('click', () => { viewerBlockIndex = 0; renderViewerPreview(true); viewerScreen.classList.remove('viewer-reset'); void viewerScreen.offsetWidth; viewerScreen.classList.add('viewer-reset'); });
 lessonViewer.addEventListener('click', event => {
   const answer = event.target.closest('[data-answer]'); if (answer) { const feedback = answer.parentElement.nextElementSibling; const correct = answer.dataset.correct === 'true'; feedback.textContent = correct ? 'Nice work! That is correct.' : 'Not quite yet. Read the note and try again.'; feedback.className = `answer-feedback ${correct ? 'correct' : 'try-again'}`; }
-  const copy = event.target.closest('.copy-code'); if (copy) { const copied = navigator.clipboard?.writeText(copy.dataset.copyCode || '') || Promise.resolve(); copied.then(() => { copy.textContent = 'Copied!'; setTimeout(() => { copy.textContent = 'Copy code'; }, 1200); }); }
 });
 function saveStudioLesson(publish = false) {
   const title = lessonTitle.value.trim(); if (!title) { studioStatus.className = 'status error'; studioStatus.textContent = 'Give your lesson a title first.'; lessonTitle.focus(); return; }
