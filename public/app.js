@@ -34,6 +34,8 @@ const recommendationCount = document.querySelector('#recommendation-count');
 const recommendationStatus = document.querySelector('#recommendation-status');
 const recommendationEmpty = document.querySelector('#recommendation-empty');
 const clubQuizForm = document.querySelector('#club-quiz-form');
+const quizSubjects = document.querySelector('#quiz-subjects');
+const clubQuizQuestions = document.querySelector('#club-quiz-questions');
 const clubQuizResult = document.querySelector('#club-quiz-result');
 const clubQuizClubs = document.querySelector('#club-quiz-clubs');
 const resetClubQuiz = document.querySelector('#reset-club-quiz');
@@ -190,9 +192,29 @@ const QUIZ_TYPES = {
   sports: { title: 'Sports and active life', description: 'Try a club that gets you moving, practicing with a team, or exploring the outdoors.', tags: ['sports', 'fitness', 'outdoors', 'team'] }
 };
 
-function showQuizResults(scores) {
-  const topTypes = Object.entries(scores).sort(([, left], [, right]) => right - left).slice(0, 2).map(([type]) => QUIZ_TYPES[type]);
-  clubQuizResult.innerHTML = `<div class="quiz-result-heading"><span class="eyebrow">Your ideas</span><h3>You might enjoy these club types</h3></div>${topTypes.map(type => `<article class="quiz-type-card"><span class="block-kind">Try this</span><h4>${escapeHtml(type.title)}</h4><p>${escapeHtml(type.description)}</p></article>`).join('')}`;
+const QUIZ_QUESTIONS = {
+  creative: [{ question: 'Which tag creates the largest heading in HTML?', options: ['<h1>', '<p>', '<img>', '<br>'], answer: 0 }, { question: 'Which tool is commonly used to mix colors?', options: ['A ruler', 'A paint palette', 'A calculator', 'A stopwatch'], answer: 1 }, { question: 'What is a good first step for a design project?', options: ['Copy everything', 'Choose a goal', 'Skip planning', 'Delete your ideas'], answer: 1 }],
+  coding: [{ question: 'Which language gives a webpage its structure?', options: ['HTML', 'CSS', 'JavaScript', 'SQL'], answer: 0 }, { question: 'What does a loop help a program do?', options: ['Repeat steps', 'Change a screen color only', 'Turn off the computer', 'Print a book'], answer: 0 }, { question: 'What is debugging?', options: ['Finding and fixing problems', 'Decorating a keyboard', 'Deleting every file', 'Writing a report'], answer: 0 }],
+  service: [{ question: 'What is a helpful way to lead a group?', options: ['Listen to people', 'Ignore ideas', 'Do everything alone', 'Hide the plan'], answer: 0 }, { question: 'What does teamwork mean?', options: ['Working toward a shared goal', 'Competing with teammates', 'Avoiding communication', 'Choosing no goal'], answer: 0 }, { question: 'What should a service project start with?', options: ['Understanding a need', 'Guessing everything', 'Spreading rumors', 'Skipping permission'], answer: 0 }],
+  sports: [{ question: 'Why is warming up useful?', options: ['It prepares your body', 'It ends practice', 'It replaces water', 'It guarantees a win'], answer: 0 }, { question: 'What helps a team improve?', options: ['Practice and communication', 'Blaming teammates', 'Skipping rules', 'Never resting'], answer: 0 }, { question: 'What is a healthy practice habit?', options: ['Drink water and listen to your body', 'Ignore pain', 'Never take breaks', 'Skip instructions'], answer: 0 }]
+};
+
+let selectedQuizSubject = '';
+
+function renderQuizQuestions(subject) {
+  clubQuizQuestions.innerHTML = QUIZ_QUESTIONS[subject].map((item, index) => `<fieldset><legend>${index + 1}. ${escapeHtml(item.question)}</legend>${item.options.map((option, optionIndex) => `<label><input type="radio" name="quiz-question-${index}" value="${optionIndex}" required /> ${escapeHtml(option)}</label>`).join('')}</fieldset>`).join('');
+}
+
+quizSubjects.addEventListener('click', event => {
+  const button = event.target.closest('[data-quiz-subject]'); if (!button) return;
+  selectedQuizSubject = button.dataset.quizSubject; quizSubjects.querySelectorAll('button').forEach(item => item.classList.toggle('active', item === button)); renderQuizQuestions(selectedQuizSubject); clubQuizForm.hidden = false; clubQuizResult.hidden = true; clubQuizClubs.hidden = true;
+});
+
+function showQuizResults(score, total) {
+  const scores = Object.fromEntries(Object.keys(QUIZ_TYPES).map(type => [type, 0])); scores[selectedQuizSubject] = score;
+  const topTypes = [QUIZ_TYPES[selectedQuizSubject]];
+  const percent = Math.round((score / total) * 100); const grade = percent >= 80 ? 'Great start!' : percent >= 60 ? 'Nice effort!' : 'Keep exploring!';
+  clubQuizResult.innerHTML = `<div class="quiz-result-heading"><span class="eyebrow">Step 3 · Your grade</span><h3>${grade} ${percent}% (${score}/${total})</h3><p class="quiz-grade-copy">Here are some club types related to your subject. A quiz score is just a starting point—try what interests you.</p></div>${topTypes.map(type => `<article class="quiz-type-card"><span class="block-kind">Try this</span><h4>${escapeHtml(type.title)}</h4><p>${escapeHtml(type.description)}</p></article>`).join('')}`;
   clubQuizResult.hidden = false;
   const tags = topTypes.flatMap(type => type.tags);
   const matches = clubs.filter(club => (club.tags || []).some(tag => tags.includes(String(tag).toLowerCase()))).slice(0, 4);
@@ -204,11 +226,10 @@ function showQuizResults(scores) {
 
 clubQuizForm.addEventListener('submit', event => {
   event.preventDefault();
-  const scores = Object.fromEntries(Object.keys(QUIZ_TYPES).map(type => [type, 0]));
-  clubQuizForm.querySelectorAll('input[type="radio"]:checked').forEach(input => { scores[input.value] += 1; });
-  showQuizResults(scores);
+  const questions = QUIZ_QUESTIONS[selectedQuizSubject]; const score = questions.reduce((total, question, index) => total + (Number(clubQuizForm.querySelector(`input[name="quiz-question-${index}"]:checked`)?.value) === question.answer ? 1 : 0), 0);
+  showQuizResults(score, questions.length);
 });
-resetClubQuiz.addEventListener('click', () => { clubQuizForm.reset(); clubQuizResult.hidden = true; clubQuizClubs.hidden = true; resetClubQuiz.hidden = true; });
+resetClubQuiz.addEventListener('click', () => { selectedQuizSubject = ''; clubQuizForm.reset(); clubQuizForm.hidden = true; clubQuizQuestions.innerHTML = ''; clubQuizResult.hidden = true; clubQuizClubs.hidden = true; quizSubjects.querySelectorAll('button').forEach(button => button.classList.remove('active')); });
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
