@@ -33,6 +33,10 @@ const recommendationClubs = document.querySelector('#recommendation-clubs');
 const recommendationCount = document.querySelector('#recommendation-count');
 const recommendationStatus = document.querySelector('#recommendation-status');
 const recommendationEmpty = document.querySelector('#recommendation-empty');
+const clubQuizForm = document.querySelector('#club-quiz-form');
+const clubQuizResult = document.querySelector('#club-quiz-result');
+const clubQuizClubs = document.querySelector('#club-quiz-clubs');
+const resetClubQuiz = document.querySelector('#reset-club-quiz');
 const deleteModal = document.querySelector('#delete-modal');
 const confirmTitle = document.querySelector('#confirm-title');
 const confirmCopy = document.querySelector('#confirm-copy');
@@ -178,6 +182,33 @@ function renderRecommendations(ids) {
   bindCardHover(recommendationClubs);
   recommendationEmpty.hidden = visible.length > 0;
 }
+
+const QUIZ_TYPES = {
+  creative: { title: 'Creative makers', description: 'Try art, crafts, design, or a club where you can make something original.', tags: ['art', 'creative', 'design', 'maker'] },
+  coding: { title: 'Coding and technology', description: 'Try coding, robotics, games, or projects that turn ideas into working solutions.', tags: ['coding', 'technology', 'projects', 'robotics'] },
+  service: { title: 'Leadership and service', description: 'Try a club where you can help people, organize ideas, and make a difference at school.', tags: ['service', 'leadership', 'community', 'helping'] },
+  sports: { title: 'Sports and active life', description: 'Try a club that gets you moving, practicing with a team, or exploring the outdoors.', tags: ['sports', 'fitness', 'outdoors', 'team'] }
+};
+
+function showQuizResults(scores) {
+  const topTypes = Object.entries(scores).sort(([, left], [, right]) => right - left).slice(0, 2).map(([type]) => QUIZ_TYPES[type]);
+  clubQuizResult.innerHTML = `<div class="quiz-result-heading"><span class="eyebrow">Your ideas</span><h3>You might enjoy these club types</h3></div>${topTypes.map(type => `<article class="quiz-type-card"><span class="block-kind">Try this</span><h4>${escapeHtml(type.title)}</h4><p>${escapeHtml(type.description)}</p></article>`).join('')}`;
+  clubQuizResult.hidden = false;
+  const tags = topTypes.flatMap(type => type.tags);
+  const matches = clubs.filter(club => (club.tags || []).some(tag => tags.includes(String(tag).toLowerCase()))).slice(0, 4);
+  clubQuizClubs.innerHTML = matches.map(clubCardMarkup).join('');
+  clubQuizClubs.hidden = matches.length === 0;
+  bindCardHover(clubQuizClubs);
+  resetClubQuiz.hidden = false;
+}
+
+clubQuizForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const scores = Object.fromEntries(Object.keys(QUIZ_TYPES).map(type => [type, 0]));
+  clubQuizForm.querySelectorAll('input[type="radio"]:checked').forEach(input => { scores[input.value] += 1; });
+  showQuizResults(scores);
+});
+resetClubQuiz.addEventListener('click', () => { clubQuizForm.reset(); clubQuizResult.hidden = true; clubQuizClubs.hidden = true; resetClubQuiz.hidden = true; });
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
