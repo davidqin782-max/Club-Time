@@ -393,7 +393,7 @@ function renderLessonLibrary() {
 function renderStudioLessonList() {
   if (!studioLessonList) return;
   const editableLessons = lessons.filter(lesson => !lesson.sample);
-  studioLessonList.innerHTML = editableLessons.length ? editableLessons.map(lesson => `<div class="studio-lesson-row ${lesson.id === studioEditingId ? 'active' : ''}"><div><strong>${escapeHtml(lesson.title || 'Untitled lesson')} ${lesson.published ? '<span class="published-badge">Published</span>' : ''}</strong><span>${escapeHtml(lesson.subject || 'Learning')} · ${lesson.blocks.length} blocks</span></div><button type="button" data-edit-lesson="${escapeHtml(lesson.id)}">Open</button></div>`).join('') : '<p class="studio-library-empty">Your saved lessons will appear here so you can keep working tomorrow.</p>';
+  studioLessonList.innerHTML = editableLessons.length ? editableLessons.map(lesson => `<div class="studio-lesson-row ${lesson.id === studioEditingId ? 'active' : ''}" data-edit-lesson="${escapeHtml(lesson.id)}"><div><strong>${escapeHtml(lesson.title || 'Untitled lesson')} ${lesson.published ? '<span class="published-badge">Published</span>' : ''}</strong><span>${escapeHtml(lesson.subject || 'Learning')} · ${lesson.blocks.length} blocks</span></div><button type="button">Open lesson →</button></div>`).join('') : '<p class="studio-library-empty">Your saved lessons will appear here so you can keep working tomorrow.</p>';
 }
 
 function openLesson(lesson) {
