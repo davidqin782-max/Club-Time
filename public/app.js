@@ -544,8 +544,9 @@ function renderLessonLeaderboard() {
 
 function renderStudioLessonList() {
   if (!studioLessonList) return;
-  const editableLessons = lessons.filter(lesson => !lesson.sample);
-  studioLessonList.innerHTML = editableLessons.length ? editableLessons.map(lesson => `<div class="studio-lesson-row ${lesson.id === studioEditingId ? 'active' : ''}" data-edit-lesson="${escapeHtml(lesson.id)}"><div><strong>${escapeHtml(lesson.title || 'Untitled lesson')} ${lesson.published ? '<span class="published-badge">Published</span>' : ''}</strong><span>${escapeHtml(lesson.subject || 'Learning')} · ${lesson.blocks.length} blocks</span></div><button type="button">Open lesson →</button></div>`).join('') : '<p class="studio-library-empty">Your saved lessons will appear here so you can keep working tomorrow.</p>';
+  const owner = loadSettings().username || 'You';
+  const editableLessons = lessons.filter(lesson => !lesson.sample && (lesson.createdBy === owner || lesson.createdBy === 'You'));
+  studioLessonList.innerHTML = editableLessons.length ? editableLessons.map(lesson => `<div class="studio-lesson-row ${lesson.id === studioEditingId ? 'active' : ''}" data-edit-lesson="${escapeHtml(lesson.id)}"><div><strong>${escapeHtml(lesson.title || 'Untitled lesson')} ${lesson.published ? '<span class="published-badge">Published</span>' : ''}</strong><span>${escapeHtml(lesson.subject || 'Learning')} · ${lesson.blocks.length} blocks · Saved for ${escapeHtml(owner)}</span></div><button type="button">Open lesson →</button></div>`).join('') : '<p class="studio-library-empty">No saved lessons yet for this username. Choose a template above or make a new lesson.</p>';
 }
 
 function openLesson(lesson) {
@@ -567,6 +568,28 @@ function newStudioLesson() {
   aiToneBadge.textContent = 'Serious'; renderStudio();
 }
 
+const lessonTemplates = {
+  quiz: { title: 'Quick quiz lesson', subject: 'Learning skills', description: 'A short lesson with notes and a quiz learners can grade.', tone: 'fun', blocks: [{ type: 'text', title: 'Start with one idea', body: 'Explain the main idea in a few clear sentences. Add an example learners can remember.' }, { type: 'quiz', title: 'Check your understanding', question: 'What is the most important idea from this lesson?', options: ['The main idea', 'A random detail', 'Something unrelated', 'I am not sure yet'], answer: 0 }] },
+  study: { title: 'Study guide', subject: 'Learning skills', description: 'Break a subject into a simple explanation, steps, and a reflection.', tone: 'serious', blocks: [{ type: 'text', title: 'What to learn', body: 'Write the key concept here and explain it in student-friendly language.' }, { type: 'checklist', title: 'Practice steps', items: ['Read the key idea', 'Try one example', 'Explain it in your own words', 'Reflect on what still feels confusing'] }] },
+  project: { title: 'Project lesson', subject: 'Projects', description: 'Guide learners through a small project from idea to reflection.', tone: 'fun', blocks: [{ type: 'text', title: 'Project goal', body: 'Describe what learners will make, investigate, or share by the end.' }, { type: 'checklist', title: 'Build it', items: ['Choose a focused idea', 'Make a first version', 'Ask for feedback', 'Improve and share'] }, { type: 'text', title: 'Reflect', body: 'What worked? What would you try differently next time?' }] }
+};
+
+function useLessonTemplate(templateName) {
+  const template = lessonTemplates[templateName];
+  if (!template) return;
+  studioEditingId = null;
+  lessonTitle.value = template.title;
+  lessonSubject.value = template.subject;
+  lessonDescription.value = template.description;
+  studioTone = template.tone;
+  studioBlocks = JSON.parse(JSON.stringify(template.blocks));
+  document.querySelectorAll('.tone-button').forEach(button => button.classList.toggle('active', button.dataset.tone === studioTone));
+  aiToneBadge.textContent = studioTone === 'fun' ? 'Fun' : 'Serious';
+  studioStatus.className = 'status success';
+  studioStatus.textContent = 'Template loaded. Edit it, then save your lesson.';
+  renderStudio();
+}
+
 function addStudioBlock(type, data = {}) {
   const defaults = { text: { type, title: 'New lesson note', body: 'Write an explanation, example, or story here.' }, image: { type, title: 'A helpful picture', alt: '', image: '' }, quiz: { type, title: 'Quick check', question: 'What should learners remember?', options: ['The first idea', 'A different idea', 'Another idea', 'One more idea'], answer: 0 }, code: { type, title: 'Try it yourself', code: '<h2>Hello, learner!</h2>\n<p>Edit this code and run it.</p>' }, checklist: { type, title: 'Steps to try', items: ['Choose a goal', 'Try one small step', 'Reflect on what you learned'] } };
   studioBlocks.push({ ...defaults[type], ...data }); renderStudio();
@@ -585,6 +608,7 @@ lessonTitle.addEventListener('input', () => { canvasTitle.textContent = lessonTi
 lessonSearch.addEventListener('input', renderLessonLibrary);
 lessonLibrary.addEventListener('click', event => { const button = event.target.closest('[data-open-lesson]'); if (button) openLesson(lessons.find(lesson => lesson.id === button.dataset.openLesson)); });
 studioLessonList.addEventListener('click', event => { const button = event.target.closest('[data-edit-lesson]'); if (button) editStudioLesson(lessons.find(lesson => lesson.id === button.dataset.editLesson)); });
+document.querySelectorAll('[data-lesson-template]').forEach(button => button.addEventListener('click', () => useLessonTemplate(button.dataset.lessonTemplate)));
 document.querySelector('#new-lesson-from-library').addEventListener('click', newStudioLesson);
 newStudioLessonButton.addEventListener('click', newStudioLesson);
 lessonCanvas.addEventListener('input', event => {
@@ -637,7 +661,7 @@ lessonViewer.addEventListener('click', event => {
 });
 function saveStudioLesson(publish = false) {
   const title = lessonTitle.value.trim(); if (!title) { studioStatus.className = 'status error'; studioStatus.textContent = 'Give your lesson a title first.'; lessonTitle.focus(); return; }
-  const lessonData = { title, subject: lessonSubject.value.trim() || 'Learning', description: lessonDescription.value.trim() || 'A lesson made in Club Time Studio.', tone: studioTone, blocks: studioBlocks.length ? studioBlocks : [{ type: 'text', title: 'Welcome', body: 'Start learning here.' }] };
+  const lessonData = { title, subject: lessonSubject.value.trim() || 'Learning', description: lessonDescription.value.trim() || 'A lesson made in Club Time Studio.', tone: studioTone, createdBy: loadSettings().username || 'You', blocks: studioBlocks.length ? studioBlocks : [{ type: 'text', title: 'Welcome', body: 'Start learning here.' }] };
   let saved;
   if (studioEditingId) { const existing = lessons.find(lesson => lesson.id === studioEditingId); saved = existing ? { ...existing, ...lessonData, published: publish || existing.published === true, publishedAt: publish ? new Date().toISOString() : existing.publishedAt, updatedAt: new Date().toISOString() } : null; if (saved) saveLessons(lessons.map(lesson => lesson.id === studioEditingId ? saved : lesson)); }
   if (!saved) { saved = addLesson({ ...lessonData, published: publish }); studioEditingId = saved.id; }
