@@ -3,6 +3,8 @@ const PROFILE_KEY = 'club-time-search-profile-v1';
 const SETTINGS_KEY = 'club-time-settings-v1';
 const LESSONS_KEY = 'club-time-lessons-v1';
 const LESSON_PROGRESS_KEY = 'club-time-lesson-progress-v1';
+const AUTH_KEY = 'club-time-local-auth-v1';
+const SESSION_KEY = 'club-time-local-session-v1';
 
 const starterClubs = [
   { id: 'sample-art', name: 'Creative Makers', summary: 'A welcoming place to try art, crafts, and small creative projects.', conclusion: 'I am a welcoming place to try art, crafts, and small creative projects.', whoItsFor: 'Students who like making things or want to try something new.', activities: ['Mini art projects', 'Creative challenges', 'Show-and-tell'], timeOfDay: 'Not provided yet', days: 'Not provided yet', duration: 'Not provided yet', classroom: 'Not provided yet', meetingInfo: 'Meeting details should be confirmed with the school.', tags: ['art', 'creative', 'beginner'], unverified: false, approvalStatus: 'approved', sample: true },
@@ -74,6 +76,32 @@ function saveSettings(settings) {
     preferredTime: String(settings.preferredTime || '').trim().slice(0, 60),
     profilePicture: String(settings.profilePicture || '').slice(0, 700000)
   }));
+}
+
+function loadLocalAuth() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(AUTH_KEY));
+    return saved && typeof saved.username === 'string' && typeof saved.passwordHash === 'string' ? { username: saved.username.slice(0, 40), passwordHash: saved.passwordHash } : null;
+  } catch { return null; }
+}
+
+async function hashPassword(password) {
+  const data = new TextEncoder().encode(String(password));
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function saveLocalAuth(username, passwordHash) {
+  localStorage.setItem(AUTH_KEY, JSON.stringify({ username: String(username || '').trim().slice(0, 40), passwordHash: String(passwordHash || '') }));
+}
+
+function hasLocalSession() {
+  return localStorage.getItem(SESSION_KEY) === 'active';
+}
+
+function setLocalSession(active) {
+  if (active) localStorage.setItem(SESSION_KEY, 'active');
+  else localStorage.removeItem(SESSION_KEY);
 }
 
 function rememberSearch(query, matchedClubs = []) {

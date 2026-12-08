@@ -136,6 +136,9 @@ html[lang="ar"] body { font-family:'Redaction 50','Segoe UI','Noto Sans Arabic',
 .settings.panel input:focus { border-color:#9ae5ff; background:#2059a6; box-shadow:0 0 0 3px #5acbff55; }
 .settings.panel #save-settings { background:#5acbff; color:#061338; border-radius:10px; padding:13px 18px; }
 .settings.panel #save-settings:hover { background:#8cddff; }
+.settings-actions { display:flex; align-items:center; gap:14px; }
+.settings-actions .text-button { color:#c9e9ff; }
+.settings-actions .text-button:hover { color:white; }
 .profile-picture-field small { display:block; margin-top:8px; color:#c9e9ff; font-size:11px; }
 .profile-picture-label { color:white; font-size:12px; }
 .profile-picture-preview { display:block; width:112px; height:112px; border:3px solid #5acbff; border-radius:50%; object-fit:cover; background:#17488f; }
@@ -175,6 +178,25 @@ footer { color:#b9d8f3; }
 .welcome-description strong { color:white; }
 .welcome-local-note { display:block; margin-top:20px; color:#8cddff; font-size:11px; }
 @media (max-width:560px) { .welcome-actions { align-items:stretch; flex-direction:column; }.welcome-actions button { width:100%; } }
+.auth-screen { position:fixed; inset:0; z-index:21; display:grid; place-items:center; overflow:auto; padding:28px 18px; background:radial-gradient(circle at 50% 0%,#174990 0,#07133a 48%,#030923 100%); }
+.auth-screen[hidden] { display:none; }
+.auth-card { width:min(470px,100%); padding:clamp(28px,6vw,48px); border:1px solid #5acbff; border-radius:24px; background:#0e3370; box-shadow:0 22px 70px #0008; animation:modal-in .4s cubic-bezier(.2,.8,.2,1) both; }
+.auth-back { margin:0 0 24px; border:0; background:transparent; color:#c9e9ff; font:700 13px 'Redaction 50',serif; cursor:pointer; }
+.auth-back:hover { color:white; }
+.auth-card h1 { margin:10px 0; color:white; font-family:'Redaction 20',serif; font-size:clamp(32px,6vw,48px); }
+.auth-intro { color:#c9e9ff; line-height:1.55; }
+.auth-form { display:grid; gap:16px; margin-top:24px; }
+.auth-form label { display:block; margin-bottom:7px; color:white; font-size:13px; }
+.auth-form input { width:100%; border:1px solid #5acbff; border-radius:12px; padding:13px 14px; background:#17488f; color:white; font:14px 'Redaction 50',serif; outline:none; }
+.auth-form input::placeholder { color:#c9e9ff; }
+.auth-form input:focus { border-color:#9ae5ff; background:#2059a6; box-shadow:0 0 0 3px #5acbff55; }
+.auth-submit { margin-top:4px; padding:13px 16px; border:1px solid #5acbff; border-radius:10px; background:#5acbff; color:#061338; font:700 14px 'Redaction 50',serif; cursor:pointer; }
+.auth-submit:hover { background:#8cddff; }
+.auth-submit:disabled { opacity:.6; cursor:wait; }
+.auth-switch-copy { margin:22px 0 0; color:#c9e9ff; font-size:13px; text-align:center; }
+.auth-switch { border:0; padding:0; background:transparent; color:#8cddff; font:700 13px 'Redaction 50',serif; cursor:pointer; }
+.auth-switch:hover { color:white; text-decoration:underline; }
+.auth-privacy { margin:22px 0 0; padding-top:18px; border-top:1px solid #5aaef055; color:#9fc9e8; font-size:11px; line-height:1.5; text-align:center; }
 
 /* Grow the notecard surface without enlarging its text. */
 .club-card { position:relative; background:transparent; border-color:transparent; box-shadow:none; isolation:isolate; }

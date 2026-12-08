@@ -23,6 +23,23 @@
       <small class="welcome-local-note">Local profile · saved only on this computer</small>
     </div>
   </section>
+  <section id="auth-screen" class="auth-screen" aria-labelledby="auth-title" hidden>
+    <div class="auth-card">
+      <button id="auth-back" class="auth-back" type="button">← Back</button>
+      <div class="eyebrow">Your local Club Time profile</div>
+      <h1 id="auth-title">Create your account</h1>
+      <p id="auth-intro" class="auth-intro">Make a username and password to keep your Club Time profile on this computer.</p>
+      <form id="auth-form" class="auth-form">
+        <div class="field"><label for="auth-username">Username</label><input id="auth-username" maxlength="40" autocomplete="username" required placeholder="Example: Alex" /></div>
+        <div class="field"><label for="auth-password">Password</label><input id="auth-password" type="password" minlength="8" maxlength="120" autocomplete="new-password" required placeholder="At least 8 characters" /></div>
+        <div id="auth-confirm-field" class="field"><label for="auth-confirm-password">Confirm password</label><input id="auth-confirm-password" type="password" minlength="8" maxlength="120" autocomplete="new-password" required placeholder="Type your password again" /></div>
+        <button id="auth-submit" class="auth-submit" type="submit">Create account <span>→</span></button>
+      </form>
+      <div id="auth-status" class="status" aria-live="polite"></div>
+      <p class="auth-switch-copy"><span id="auth-switch-prompt">Already have a local account?</span> <button id="auth-switch" class="auth-switch" type="button">Sign in</button></p>
+      <p class="auth-privacy">This is a local profile for this computer. Club Time does not send your password to a server or create an online account.</p>
+    </div>
+  </section>
   <header class="topbar"><a class="brand" href="#find" data-page-link="find"><img class="brand-logo" src="club-time-brand.png" alt="" /> <span>Club Time</span></a><nav class="top-nav" aria-label="Main navigation"><a href="#find" data-page-link="find" data-i18n="find">Find Clubs</a><a href="#recommendations" data-page-link="recommendations" data-i18n="recommended">Recommended</a><a href="#lessons" data-page-link="lessons">Lessons</a><a href="#studio" data-page-link="studio">Lessons Studio</a><a href="#publish" data-page-link="publish" data-i18n="publish">Publish a Club</a><a href="#settings" data-page-link="settings" data-i18n="settings">Settings</a><a href="#safety" data-page-link="safety" data-i18n="safety">Safety & About</a></nav></header>
   <main id="top">
     <div id="page-find" class="page-section" data-page-section="find">
@@ -120,7 +137,7 @@
           <div class="field language-picker"><label for="language-button" data-i18n="language">Language</label><input id="language" type="hidden" value="English" /><button id="language-button" class="language-button" type="button" aria-haspopup="true" aria-expanded="false">English <span>⌄</span></button><div id="language-menu" class="language-menu" role="menu" hidden><button type="button" data-language="English" role="menuitem">English</button><button type="button" data-language="Español" role="menuitem">Español</button><button type="button" data-language="Français" role="menuitem">Français</button><button type="button" data-language="Português" role="menuitem">Português</button><button type="button" data-language="中文" role="menuitem">中文</button><button type="button" data-language="हिन्दी" role="menuitem">हिन्दी</button><button type="button" data-language="العربية" role="menuitem">العربية</button></div></div>
           <div class="field"><label for="preferred-time" data-i18n="meetingTime">Preferred meeting time</label><input id="preferred-time" maxlength="60" placeholder="Example: After school" /></div>
         </div>
-        <div class="form-footer"><span class="privacy-note">Use a school address, never a home address.</span><button id="save-settings" type="submit" data-i18n="saveSettings">Save settings <span>→</span></button></div>
+        <div class="form-footer"><span class="privacy-note">Use a school address, never a home address.</span><div class="settings-actions"><button id="sign-out" class="text-button" type="button">Sign out</button><button id="save-settings" type="submit" data-i18n="saveSettings">Save settings <span>→</span></button></div></div>
       </form>
       <div id="settings-status" class="status" aria-live="polite"></div>
     </section>

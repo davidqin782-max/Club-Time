@@ -22,9 +22,23 @@ const preferredTime = document.querySelector('#preferred-time');
 const profilePicture = document.querySelector('#profile-picture');
 const profilePicturePreview = document.querySelector('#profile-picture-preview');
 const settingsStatus = document.querySelector('#settings-status');
+const signOut = document.querySelector('#sign-out');
 const welcomeScreen = document.querySelector('#welcome-screen');
 const welcomeSignup = document.querySelector('#welcome-signup');
 const welcomeSignin = document.querySelector('#welcome-signin');
+const authScreen = document.querySelector('#auth-screen');
+const authBack = document.querySelector('#auth-back');
+const authTitle = document.querySelector('#auth-title');
+const authIntro = document.querySelector('#auth-intro');
+const authForm = document.querySelector('#auth-form');
+const authUsername = document.querySelector('#auth-username');
+const authPassword = document.querySelector('#auth-password');
+const authConfirmField = document.querySelector('#auth-confirm-field');
+const authConfirmPassword = document.querySelector('#auth-confirm-password');
+const authSubmit = document.querySelector('#auth-submit');
+const authStatus = document.querySelector('#auth-status');
+const authSwitchPrompt = document.querySelector('#auth-switch-prompt');
+const authSwitch = document.querySelector('#auth-switch');
 const search = document.querySelector('#search');
 const clubsElement = document.querySelector('#clubs');
 const count = document.querySelector('#club-count');
@@ -72,7 +86,9 @@ applyLanguage(language.value);
 preferredTime.value = savedSettings.preferredTime;
 let currentProfilePicture = savedSettings.profilePicture || DEFAULT_PROFILE_PICTURE;
 
-welcomeScreen.hidden = Boolean(savedSettings.username);
+let authMode = 'signup';
+welcomeScreen.hidden = Boolean(loadLocalAuth() && hasLocalSession());
+authScreen.hidden = true;
 
 function updateLanguageButton() {
   languageButton.firstChild.textContent = `${language.value} `;
@@ -139,17 +155,61 @@ function setPage(page) {
   if (page === 'recommendations') loadRecommendations();
 }
 
+function updateAuthMode() {
+  const signup = authMode === 'signup';
+  authTitle.textContent = signup ? 'Create your account' : 'Sign in to Club Time';
+  authIntro.textContent = signup ? 'Make a username and password to keep your Club Time profile on this computer.' : 'Enter the local username and password saved on this computer.';
+  authConfirmField.hidden = !signup;
+  authConfirmPassword.required = signup;
+  authPassword.autocomplete = signup ? 'new-password' : 'current-password';
+  authConfirmPassword.value = '';
+  authSubmit.innerHTML = signup ? 'Create account <span>→</span>' : 'Sign in <span>→</span>';
+  authSwitchPrompt.textContent = signup ? 'Already have a local account?' : 'Need a local account?';
+  authSwitch.textContent = signup ? 'Sign in' : 'Sign up';
+  authStatus.textContent = '';
+  authStatus.className = 'status';
+}
+
 function openLocalProfile(mode) {
+  authMode = mode;
+  updateAuthMode();
   welcomeScreen.hidden = true;
-  setPage('settings');
-  history.replaceState(null, '', '#settings');
-  settingsStatus.className = 'status';
-  settingsStatus.textContent = mode === 'signup' ? 'Create your local profile below. Your username will be saved on this computer.' : 'Enter the username saved on this computer, then save your settings.';
-  username.focus();
+  authScreen.hidden = false;
+  authUsername.value = mode === 'signin' && loadLocalAuth() ? loadLocalAuth().username : '';
+  authPassword.value = '';
+  authUsername.focus();
 }
 
 welcomeSignup.addEventListener('click', () => openLocalProfile('signup'));
 welcomeSignin.addEventListener('click', () => openLocalProfile('signin'));
+authBack.addEventListener('click', () => { authScreen.hidden = true; welcomeScreen.hidden = false; });
+authSwitch.addEventListener('click', () => { authMode = authMode === 'signup' ? 'signin' : 'signup'; updateAuthMode(); authUsername.focus(); });
+authForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const cleanUsername = authUsername.value.trim();
+  const password = authPassword.value;
+  if (cleanUsername.length < 2) { authStatus.className = 'status error'; authStatus.textContent = 'Use a username with at least 2 characters.'; return; }
+  if (password.length < 8) { authStatus.className = 'status error'; authStatus.textContent = 'Use a password with at least 8 characters.'; return; }
+  if (authMode === 'signup' && password !== authConfirmPassword.value) { authStatus.className = 'status error'; authStatus.textContent = 'The passwords do not match.'; return; }
+  authSubmit.disabled = true;
+  try {
+    const passwordHash = await hashPassword(password);
+    const existing = loadLocalAuth();
+    if (authMode === 'signup') {
+      if (existing) { authStatus.className = 'status error'; authStatus.textContent = 'A local account already exists. Sign in or use the switch below.'; return; }
+      saveLocalAuth(cleanUsername, passwordHash);
+    } else if (!existing || existing.username !== cleanUsername || existing.passwordHash !== passwordHash) {
+      authStatus.className = 'status error'; authStatus.textContent = 'That username or password is not correct on this computer.'; return;
+    }
+    setLocalSession(true);
+    username.value = cleanUsername;
+    saveSettings({ username: cleanUsername, school: profileSchool.value, address: profileAddress.value, interests: favoriteInterests.value, language: language.value, preferredTime: preferredTime.value, profilePicture: currentProfilePicture });
+    authScreen.hidden = true;
+    setPage('find');
+    history.replaceState(null, '', '#find');
+  } catch { authStatus.className = 'status error'; authStatus.textContent = 'This browser could not create the local password safely. Try again.'; }
+  finally { authSubmit.disabled = false; }
+});
 
 function escapeHtml(value = '') {
   return String(value).replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;' }[character]));
@@ -292,6 +352,15 @@ confirmDelete.addEventListener('click', () => {
     return;
   }
   clubs = deleteClub(pendingDeleteId); aiMatches = null; deleteModal.hidden = true; pendingDeleteId = null; renderClubs(); status.className = 'status success'; status.textContent = 'The club was deleted from this computer.';
+});
+signOut.addEventListener('click', () => {
+  setLocalSession(false);
+  authMode = 'signin';
+  updateAuthMode();
+  authScreen.hidden = true;
+  welcomeScreen.hidden = false;
+  history.replaceState(null, '', '#find');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
 search.addEventListener('input', () => {
