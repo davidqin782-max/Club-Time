@@ -545,9 +545,13 @@ function renderLessonLeaderboard() {
   lessonLeaderboardList.innerHTML = ranked.length ? ranked.slice(0, 10).map((user, index) => `<div class="leaderboard-row"><span class="leaderboard-rank">${index + 1}</span><strong>${escapeHtml(user.name)}</strong><span>${user.completedCount} ${user.completedCount === 1 ? 'lesson' : 'lessons'}${index === 0 ? ' · 🏆 Champion' : ''}</span></div>`).join('') : '<p class="leaderboard-empty">No lessons completed yet. Open a lesson and mark it complete to start.</p>';
 }
 
+function currentUsername() {
+  return (loadLocalAuth()?.username || loadSettings().username || 'You').trim() || 'You';
+}
+
 function renderStudioLessonList() {
   if (!studioLessonList) return;
-  const owner = loadSettings().username || 'You';
+  const owner = currentUsername();
   const editableLessons = lessons.filter(lesson => !lesson.sample && (lesson.createdBy === owner || lesson.createdBy === 'You'));
   studioLessonList.innerHTML = editableLessons.length ? editableLessons.map(lesson => `<div class="studio-lesson-row ${lesson.id === studioEditingId ? 'active' : ''}" data-edit-lesson="${escapeHtml(lesson.id)}"><div><strong>${escapeHtml(lesson.title || 'Untitled lesson')} ${lesson.published ? '<span class="published-badge">Published</span>' : ''}</strong><span>${escapeHtml(lesson.subject || 'Learning')} · ${lesson.blocks.length} blocks · Saved for ${escapeHtml(owner)}</span></div><button type="button">Open lesson →</button></div>`).join('') : '<p class="studio-library-empty">No saved lessons yet for this username. Choose a template above or make a new lesson.</p>';
 }
@@ -669,11 +673,12 @@ lessonViewer.addEventListener('click', event => {
 });
 function saveStudioLesson(publish = false) {
   const title = lessonTitle.value.trim(); if (!title) { studioStatus.className = 'status error'; studioStatus.textContent = 'Give your lesson a title first.'; lessonTitle.focus(); return; }
-  const lessonData = { title, subject: lessonSubject.value.trim() || 'Learning', description: lessonDescription.value.trim() || 'A lesson made in Club Time Studio.', tone: studioTone, createdBy: loadSettings().username || 'You', blocks: studioBlocks.length ? studioBlocks : [{ type: 'text', title: 'Welcome', body: 'Start learning here.' }] };
+  const owner = currentUsername();
+  const lessonData = { title, subject: lessonSubject.value.trim() || 'Learning', description: lessonDescription.value.trim() || 'A lesson made in Club Time Studio.', tone: studioTone, createdBy: owner, blocks: studioBlocks.length ? studioBlocks : [{ type: 'text', title: 'Welcome', body: 'Start learning here.' }] };
   let saved;
   if (studioEditingId) { const existing = lessons.find(lesson => lesson.id === studioEditingId); saved = existing ? { ...existing, ...lessonData, published: publish || existing.published === true, publishedAt: publish ? new Date().toISOString() : existing.publishedAt, updatedAt: new Date().toISOString() } : null; if (saved) saveLessons(lessons.map(lesson => lesson.id === studioEditingId ? saved : lesson)); }
   if (!saved) { saved = addLesson({ ...lessonData, published: publish }); studioEditingId = saved.id; }
-  lessons = loadLessons(); renderLessonLibrary(); renderStudioLessonList(); studioStatus.className = 'status success'; studioStatus.textContent = publish ? `Published “${saved.title}”. Learners can open it from Lessons.` : `Saved “${saved.title}”. You can reopen it from Your lessons.`;
+  lessons = loadLessons(); renderLessonLibrary(); renderStudioLessonList(); studioStatus.className = 'status success'; studioStatus.textContent = publish ? `Published “${saved.title}” for ${owner}. Learners can open it from Lessons.` : `Saved “${saved.title}” for ${owner}. You can reopen it from Your lessons.`;
 }
 document.querySelector('#save-lesson').addEventListener('click', () => saveStudioLesson(false));
 publishLessonButton.addEventListener('click', () => saveStudioLesson(true));
