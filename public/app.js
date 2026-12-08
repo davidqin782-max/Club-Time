@@ -472,6 +472,7 @@ const viewerScreen = document.querySelector('#viewer-screen');
 const runLesson = document.querySelector('#run-lesson');
 const studioLessonList = document.querySelector('#studio-lesson-list');
 const newStudioLessonButton = document.querySelector('#new-studio-lesson');
+const studioBackToLibrary = document.querySelector('#studio-back-to-library');
 const publishLessonButton = document.querySelector('#publish-lesson');
 let lessons = loadLessons();
 let studioBlocks = [];
@@ -479,6 +480,7 @@ let studioTone = 'serious';
 let viewerBlockIndex = 0;
 let draggedStudioIndex = null;
 let studioEditingId = null;
+let studioEditing = false;
 
 function lessonBlock(block, editable = false, index = 0) {
   const title = escapeHtml(block.title || 'Untitled block');
@@ -497,6 +499,7 @@ function lessonBlock(block, editable = false, index = 0) {
 }
 
 function renderStudio() {
+  document.querySelector('#studio').classList.toggle('studio-editing', studioEditing);
   canvasTitle.textContent = lessonTitle.value.trim() || 'Untitled lesson';
   blockCount.textContent = `${studioBlocks.length} ${studioBlocks.length === 1 ? 'block' : 'blocks'}`;
   lessonCanvas.innerHTML = studioBlocks.length ? studioBlocks.map((block, index) => lessonBlock(block, true, index)).join('') : '<div class="canvas-empty"><span>✦</span><h3>Your lesson starts here</h3><p>Choose a block from the toolbox, or ask the AI coach to create one for you.</p></div>';
@@ -563,6 +566,7 @@ function openLesson(lesson) {
 
 function newStudioLesson() {
   setPage('studio'); history.replaceState(null, '', '#studio');
+  studioEditing = true;
   studioEditingId = null; lessonTitle.value = ''; lessonSubject.value = ''; lessonDescription.value = ''; studioBlocks = []; studioTone = 'serious';
   document.querySelectorAll('.tone-button').forEach(button => button.classList.toggle('active', button.dataset.tone === studioTone));
   aiToneBadge.textContent = 'Serious'; renderStudio();
@@ -577,6 +581,7 @@ const lessonTemplates = {
 function useLessonTemplate(templateName) {
   const template = lessonTemplates[templateName];
   if (!template) return;
+  studioEditing = true;
   studioEditingId = null;
   lessonTitle.value = template.title;
   lessonSubject.value = template.subject;
@@ -597,6 +602,7 @@ function addStudioBlock(type, data = {}) {
 
 function editStudioLesson(lesson) {
   if (!lesson) return;
+  studioEditing = true;
   studioEditingId = lesson.id; lessonTitle.value = lesson.title || ''; lessonSubject.value = lesson.subject || ''; lessonDescription.value = lesson.description || ''; studioTone = lesson.tone || 'serious'; studioBlocks = JSON.parse(JSON.stringify(lesson.blocks || []));
   document.querySelectorAll('.tone-button').forEach(button => button.classList.toggle('active', button.dataset.tone === studioTone));
   aiToneBadge.textContent = studioTone === 'fun' ? 'Fun' : 'Serious'; setPage('studio'); history.replaceState(null, '', '#studio'); renderStudio();
@@ -609,6 +615,8 @@ lessonSearch.addEventListener('input', renderLessonLibrary);
 lessonLibrary.addEventListener('click', event => { const button = event.target.closest('[data-open-lesson]'); if (button) openLesson(lessons.find(lesson => lesson.id === button.dataset.openLesson)); });
 studioLessonList.addEventListener('click', event => { const button = event.target.closest('[data-edit-lesson]'); if (button) editStudioLesson(lessons.find(lesson => lesson.id === button.dataset.editLesson)); });
 document.querySelectorAll('[data-lesson-template]').forEach(button => button.addEventListener('click', () => useLessonTemplate(button.dataset.lessonTemplate)));
+studioBackToLibrary.addEventListener('click', () => { studioEditing = false; renderStudio(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+document.querySelector('[data-page-link="studio"]').addEventListener('click', () => { studioEditing = false; renderStudio(); });
 document.querySelector('#new-lesson-from-library').addEventListener('click', newStudioLesson);
 newStudioLessonButton.addEventListener('click', newStudioLesson);
 lessonCanvas.addEventListener('input', event => {
