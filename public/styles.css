@@ -102,11 +102,10 @@ body { background:radial-gradient(circle at 82% 4%, #123a87 0, #07133a 38%, #030
 .club-card .fit strong,.club-card .meeting { color:#d9efff; }
 .club-card { transform-origin:center; cursor:pointer; }
 .club-card:hover,.club-card.card-hovered { background:#174990; box-shadow:0 24px 50px #0009; border-color:#9ae5ff; transform:translateY(-10px) scale(1.15); position:relative; z-index:1; }
-.safety { min-height:calc(100vh - 170px); align-items:center; background:transparent; border:0; border-radius:0; box-shadow:none; }
+.safety { align-items:center; background:transparent; border:0; border-radius:0; box-shadow:none; }
 .safety h2,.safety strong { color:white; }
 .safety p,.about-copy p { color:#c9e9ff; }
 .safety-check { background:#16468d; }
-@media (max-width:700px) { .safety { min-height:calc(100vh - 125px); align-items:flex-start; } }
 .organizer.panel { background:#0e3370; border-color:#3e9bea; box-shadow:0 14px 34px #0004; }
 .organizer.panel h2,.organizer.panel .step { color:white; }
 .organizer.panel .muted,.organizer.panel .privacy-note { color:#c9e9ff; }
