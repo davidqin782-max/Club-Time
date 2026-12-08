@@ -5,6 +5,7 @@ const timeOfDay = document.querySelector('#time-of-day');
 const days = document.querySelector('#days');
 const duration = document.querySelector('#duration');
 const classroom = document.querySelector('#classroom');
+const clubDifficulty = document.querySelector('#club-difficulty');
 const school = document.querySelector('#school');
 const address = document.querySelector('#address');
 const publishButton = document.querySelector('#publish-button');
@@ -146,7 +147,7 @@ function clubCardMarkup(club) {
   return `<article class="club-card">
       <div class="card-top"><span class="club-badge creator-badge"><img class="creator-badge-image" src="${escapeHtml(creatorPictureFor(club))}" alt="${escapeHtml(creatorNameFor(club))} profile picture" /></span><div class="card-actions"><span class="unverified">${club.approvalStatus === 'pending' || (!club.sample && !club.approvalStatus) ? 'Awaiting adult approval' : club.sample ? 'Approved sample' : 'Unverified'}</span>${club.sample ? '' : `<button class="delete-button" type="button" data-delete-id="${escapeHtml(club.id)}">Delete</button>`}</div></div>
       <div class="creator-profile"><span>Creator username: ${escapeHtml(creatorNameFor(club))}</span></div>
-      <h3>${escapeHtml(club.name)}</h3><p class="summary">${escapeHtml(club.summary)}</p>
+      <h3>${escapeHtml(club.name)}</h3><p class="summary">${escapeHtml(club.summary)}</p><div class="difficulty-badge">Difficulty: ${escapeHtml(club.difficulty || 'Not provided yet')}</div>
       ${club.approvalStatus === 'pending' || (!club.sample && !club.approvalStatus) ? '<div class="approval-note">A school adult must approve this club before students should rely on its details.</div>' : ''}
       <div class="conclusion"><span>Club conclusion</span><p>${escapeHtml(club.conclusion || `I am ${club.name}: ${club.summary}`)}</p></div>
       ${club.originalDescription ? `<div class="original-description"><span>Publisher wrote</span><p>${escapeHtml(club.originalDescription)}</p></div>` : ''}
@@ -234,7 +235,7 @@ resetClubQuiz.addEventListener('click', () => { selectedQuizSubject = ''; clubQu
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (!form.checkValidity()) { form.reportValidity(); status.className = 'status error'; status.textContent = 'Please fill in every box before publishing.'; return; }
-  const text = `Club name: ${clubName.value.trim()}\nDescription: ${description.value.trim()}\nTime of day: ${timeOfDay.value.trim()}\nDay(s): ${days.value.trim()}\nDuration: ${duration.value.trim()}\nClassroom: ${classroom.value.trim()}`;
+  const text = `Club name: ${clubName.value.trim()}\nDescription: ${description.value.trim()}\nTime of day: ${timeOfDay.value.trim()}\nDay(s): ${days.value.trim()}\nDuration: ${duration.value.trim()}\nClassroom: ${classroom.value.trim()}\nDifficulty: ${clubDifficulty.value}`;
   publishButton.disabled = true; status.className = 'status thinking'; status.textContent = 'Thinking…';
   try {
     const response = await fetch('/api/organize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ description: text, school: school.value.trim(), address: address.value.trim() }) });
@@ -244,7 +245,7 @@ form.addEventListener('submit', async event => {
       throw new Error(club.error?.message || club.error || 'Something went wrong.');
     }
     const creatorSettings = loadSettings();
-    clubs = [addClub({ ...club, creatorName: creatorSettings.username || 'Club creator', creatorProfilePicture: creatorSettings.profilePicture }), ...clubs]; renderClubs(); form.reset(); status.className = 'status success'; status.textContent = 'Published! Your club is now awaiting adult approval.'; setPage('find');
+    clubs = [addClub({ ...club, difficulty: clubDifficulty.value, creatorName: creatorSettings.username || 'Club creator', creatorProfilePicture: creatorSettings.profilePicture }), ...clubs]; renderClubs(); form.reset(); clubDifficulty.value = 'Beginner'; status.className = 'status success'; status.textContent = 'Published! Your club is now awaiting adult approval.'; setPage('find');
     setTimeout(() => document.querySelector('.clubs-section').scrollIntoView({ behavior: 'smooth', block: 'start' }), 260);
   } catch (error) { status.className = 'status error'; status.textContent = error.message; }
   finally { publishButton.disabled = false; }
@@ -358,6 +359,7 @@ const lessonLibrary = document.querySelector('#lesson-library');
 const lessonViewer = document.querySelector('#lesson-viewer');
 const lessonSearch = document.querySelector('#lesson-search');
 const lessonCount = document.querySelector('#lesson-count');
+const lessonLeaderboardList = document.querySelector('#lesson-leaderboard-list');
 const lessonsSection = document.querySelector('#lessons');
 const lessonToolbar = document.querySelector('.lesson-toolbar');
 const lessonTitle = document.querySelector('#lesson-title');
@@ -442,6 +444,11 @@ function renderLessonLibrary() {
   lessonLibrary.innerHTML = visible.length ? visible.map(lesson => `<article class="lesson-card"><div class="lesson-card-top"><span class="lesson-subject">${escapeHtml(lesson.subject || 'Learning')}</span><span class="lesson-block-total">${lesson.blocks.length} blocks</span></div><h3>${escapeHtml(lesson.title)} ${lesson.published ? '<span class="published-badge">Published</span>' : ''}</h3><p>${escapeHtml(lesson.description || 'A Club Time lesson.')}</p><div class="lesson-card-footer"><span>${escapeHtml(lesson.createdBy || 'Club Time creator')}</span><button type="button" data-open-lesson="${escapeHtml(lesson.id)}">Open lesson →</button></div></article>`).join('') : '<p class="empty">No lessons match yet. Try another search or make one in Lessons Studio.</p>';
 }
 
+function renderLessonLeaderboard() {
+  const ranked = loadLessonProgress().users.map(user => ({ ...user, completedCount: user.completedLessonIds.length })).sort((left, right) => right.completedCount - left.completedCount || left.name.localeCompare(right.name));
+  lessonLeaderboardList.innerHTML = ranked.length ? ranked.slice(0, 10).map((user, index) => `<div class="leaderboard-row"><span class="leaderboard-rank">${index + 1}</span><strong>${escapeHtml(user.name)}</strong><span>${user.completedCount} ${user.completedCount === 1 ? 'lesson' : 'lessons'}${index === 0 ? ' · 🏆 Champion' : ''}</span></div>`).join('') : '<p class="leaderboard-empty">No lessons completed yet. Open a lesson and mark it complete to start.</p>';
+}
+
 function renderStudioLessonList() {
   if (!studioLessonList) return;
   const editableLessons = lessons.filter(lesson => !lesson.sample);
@@ -452,7 +459,9 @@ function openLesson(lesson) {
   if (!lesson) return;
   lessonsSection.classList.add('lesson-open'); lessonToolbar.hidden = true;
   lessonViewer.hidden = false;
-  lessonViewer.innerHTML = `<div class="lesson-viewer-heading"><button type="button" class="text-button" id="close-lesson">← Back to lessons</button><span class="lesson-subject">${escapeHtml(lesson.subject || 'Learning')}</span><h2>${escapeHtml(lesson.title)}</h2><p>${escapeHtml(lesson.description || '')}</p></div>${lesson.blocks.map(block => lessonBlock(block)).join('')}`;
+  const currentLearner = loadSettings().username || 'You';
+  const completed = loadLessonProgress().users.some(user => user.name === currentLearner && user.completedLessonIds.includes(lesson.id));
+  lessonViewer.innerHTML = `<div class="lesson-viewer-heading"><button type="button" class="text-button" id="close-lesson">← Back to lessons</button><span class="lesson-subject">${escapeHtml(lesson.subject || 'Learning')}</span><h2>${escapeHtml(lesson.title)}</h2><p>${escapeHtml(lesson.description || '')}</p><div class="lesson-completion"><button type="button" class="complete-lesson" data-complete-lesson="${escapeHtml(lesson.id)}" ${completed ? 'disabled' : ''}>${completed ? 'Completed ✓' : 'Mark lesson complete'}</button><span>Complete it once to count it on the leaderboard.</span></div></div>${lesson.blocks.map(block => lessonBlock(block)).join('')}`;
   renderCodePreviews(lessonViewer);
   lessonLibrary.hidden = true;
   document.querySelector('#close-lesson').addEventListener('click', () => { lessonViewer.hidden = true; lessonLibrary.hidden = false; lessonToolbar.hidden = false; lessonsSection.classList.remove('lesson-open'); });
@@ -531,6 +540,7 @@ viewerScreen.addEventListener('click', event => {
 runLesson.addEventListener('click', () => { viewerBlockIndex = 0; renderViewerPreview(true); viewerScreen.classList.remove('viewer-reset'); void viewerScreen.offsetWidth; viewerScreen.classList.add('viewer-reset'); });
 lessonViewer.addEventListener('click', event => {
   const answer = event.target.closest('[data-answer]'); if (answer) { const feedback = answer.parentElement.nextElementSibling; const correct = answer.dataset.correct === 'true'; feedback.textContent = correct ? 'Nice work! That is correct.' : 'Not quite yet. Read the note and try again.'; feedback.className = `answer-feedback ${correct ? 'correct' : 'try-again'}`; }
+  const complete = event.target.closest('[data-complete-lesson]'); if (complete) { const result = recordLessonCompletion(loadSettings().username || 'You', complete.dataset.completeLesson); complete.disabled = true; complete.textContent = result.added ? 'Completed ✓' : 'Already completed ✓'; renderLessonLeaderboard(); }
 });
 function saveStudioLesson(publish = false) {
   const title = lessonTitle.value.trim(); if (!title) { studioStatus.className = 'status error'; studioStatus.textContent = 'Give your lesson a title first.'; lessonTitle.focus(); return; }
@@ -554,4 +564,4 @@ aiForm.addEventListener('submit', async event => {
   aiMessages.scrollTop = aiMessages.scrollHeight;
 });
 if (location.hash === '#lessons' || location.hash === '#studio') { setPage(location.hash.slice(1)); }
-renderLessonLibrary(); renderStudio();
+renderLessonLibrary(); renderLessonLeaderboard(); renderStudio();

@@ -53,6 +53,7 @@
           <div class="field"><label for="days">Day(s) of the week</label><input id="days" required placeholder="Example: Tuesdays" /></div>
           <div class="field"><label for="duration">How long does it last?</label><input id="duration" required placeholder="Example: 45 minutes" /></div>
           <div class="field"><label for="classroom">Classroom</label><input id="classroom" required placeholder="Example: Room 12" /></div>
+          <div class="field"><label for="club-difficulty">Difficulty</label><select id="club-difficulty"><option value="Beginner">Beginner</option><option value="Intermediate">Intermediate</option><option value="Advanced">Advanced</option></select></div>
           <div class="field"><label for="school">School</label><input id="school" required maxlength="120" autocomplete="organization" placeholder="Example: Lincoln Middle School" /></div>
           <div class="field"><label for="address">School address</label><input id="address" required maxlength="160" autocomplete="street-address" placeholder="Example: 100 Main Street" /></div>
         </div>
@@ -66,6 +67,7 @@
       <p class="muted">Explore short lessons made by the Club Time community. Open a lesson, try the activities, and learn at your own pace.</p>
       <div class="lesson-toolbar"><label class="search-box lesson-search"><span>⌕</span><input id="lesson-search" type="search" placeholder="Search lessons, subjects, or skills" /></label><button id="new-lesson-from-library" class="secondary-button" type="button">Create a lesson</button></div>
       <div id="lesson-library" class="lesson-grid"></div>
+      <section class="lesson-leaderboard" aria-labelledby="lesson-leaderboard-title"><div class="lesson-leaderboard-heading"><div><div class="eyebrow">Friendly progress</div><h3 id="lesson-leaderboard-title">Lesson leaderboard</h3></div><span class="leaderboard-prize">🏆 Learning Champion badge</span></div><p>Complete more unique lessons to move up. This leaderboard is saved only on this device.</p><div id="lesson-leaderboard-list"></div></section>
       <div id="lesson-viewer" class="lesson-viewer" hidden></div>
     </section>
 

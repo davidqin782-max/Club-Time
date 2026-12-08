@@ -2,6 +2,7 @@ const STORAGE_KEY = 'club-time-clubs-v1';
 const PROFILE_KEY = 'club-time-search-profile-v1';
 const SETTINGS_KEY = 'club-time-settings-v1';
 const LESSONS_KEY = 'club-time-lessons-v1';
+const LESSON_PROGRESS_KEY = 'club-time-lesson-progress-v1';
 
 const starterClubs = [
   { id: 'sample-art', name: 'Creative Makers', summary: 'A welcoming place to try art, crafts, and small creative projects.', conclusion: 'I am a welcoming place to try art, crafts, and small creative projects.', whoItsFor: 'Students who like making things or want to try something new.', activities: ['Mini art projects', 'Creative challenges', 'Show-and-tell'], timeOfDay: 'Not provided yet', days: 'Not provided yet', duration: 'Not provided yet', classroom: 'Not provided yet', meetingInfo: 'Meeting details should be confirmed with the school.', tags: ['art', 'creative', 'beginner'], unverified: false, approvalStatus: 'approved', sample: true },
@@ -114,4 +115,24 @@ function addLesson(lesson) {
   const lessons = loadLessons();
   saveLessons([savedLesson, ...lessons]);
   return savedLesson;
+}
+
+function loadLessonProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LESSON_PROGRESS_KEY));
+    return { users: Array.isArray(saved?.users) ? saved.users.filter(user => user && typeof user.name === 'string').map(user => ({ name: user.name.slice(0, 40), completedLessonIds: Array.isArray(user.completedLessonIds) ? user.completedLessonIds.slice(0, 200) : [] })) : [] };
+  } catch { return { users: [] }; }
+}
+
+function saveLessonProgress(progress) { localStorage.setItem(LESSON_PROGRESS_KEY, JSON.stringify(progress)); }
+
+function recordLessonCompletion(name, lessonId) {
+  const progress = loadLessonProgress();
+  const safeName = String(name || 'You').trim().slice(0, 40) || 'You';
+  let user = progress.users.find(entry => entry.name === safeName);
+  if (!user) { user = { name: safeName, completedLessonIds: [] }; progress.users.push(user); }
+  const alreadyCompleted = user.completedLessonIds.includes(lessonId);
+  if (!alreadyCompleted && lessonId) user.completedLessonIds.push(String(lessonId));
+  saveLessonProgress(progress);
+  return { progress, added: !alreadyCompleted };
 }
