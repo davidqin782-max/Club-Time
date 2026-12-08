@@ -22,6 +22,9 @@ const preferredTime = document.querySelector('#preferred-time');
 const profilePicture = document.querySelector('#profile-picture');
 const profilePicturePreview = document.querySelector('#profile-picture-preview');
 const settingsStatus = document.querySelector('#settings-status');
+const welcomeScreen = document.querySelector('#welcome-screen');
+const welcomeSignup = document.querySelector('#welcome-signup');
+const welcomeSignin = document.querySelector('#welcome-signin');
 const search = document.querySelector('#search');
 const clubsElement = document.querySelector('#clubs');
 const count = document.querySelector('#club-count');
@@ -68,6 +71,8 @@ updateLanguageButton();
 applyLanguage(language.value);
 preferredTime.value = savedSettings.preferredTime;
 let currentProfilePicture = savedSettings.profilePicture || DEFAULT_PROFILE_PICTURE;
+
+welcomeScreen.hidden = Boolean(savedSettings.username);
 
 function updateLanguageButton() {
   languageButton.firstChild.textContent = `${language.value} `;
@@ -133,6 +138,18 @@ function setPage(page) {
   activePage = page;
   if (page === 'recommendations') loadRecommendations();
 }
+
+function openLocalProfile(mode) {
+  welcomeScreen.hidden = true;
+  setPage('settings');
+  history.replaceState(null, '', '#settings');
+  settingsStatus.className = 'status';
+  settingsStatus.textContent = mode === 'signup' ? 'Create your local profile below. Your username will be saved on this computer.' : 'Enter the username saved on this computer, then save your settings.';
+  username.focus();
+}
+
+welcomeSignup.addEventListener('click', () => openLocalProfile('signup'));
+welcomeSignin.addEventListener('click', () => openLocalProfile('signin'));
 
 function escapeHtml(value = '') {
   return String(value).replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;' }[character]));
@@ -324,8 +341,15 @@ profilePicture.addEventListener('change', () => {
 });
 settingsForm.addEventListener('submit', event => {
   event.preventDefault();
+  if (!username.value.trim()) {
+    settingsStatus.className = 'status error';
+    settingsStatus.textContent = 'Choose a username so Club Time can save your local profile.';
+    username.focus();
+    return;
+  }
   saveSettings({ username: username.value, school: profileSchool.value, address: profileAddress.value, interests: favoriteInterests.value, language: language.value, preferredTime: preferredTime.value, profilePicture: currentProfilePicture });
   applyLanguage(language.value);
+  welcomeScreen.hidden = true;
   settingsStatus.className = 'status success';
   settingsStatus.textContent = 'Your settings were saved on this computer.';
 });
